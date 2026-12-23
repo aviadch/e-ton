@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<title>עיתון · אישור ייבוא</title>
+<style>
+  body { margin: 8vh auto; padding: 0 24px; max-width: 660px; color: #1c2926; background: #faf9f4; font: 18px/1.6 system-ui, sans-serif; }
+  header { border-block: 3px double; display:flex; align-items:center; justify-content:space-between; }
+  strong { font: bold 40px Georgia, serif; }
+  h1 { font: bold 30px Georgia, serif; margin: 32px 0 8px; }
+  ol { padding:0; list-style:none; }
+  li { border-top:1px solid #d2d7d3; padding:12px 0; font-weight:600; }
+  bdi { display:block; font: 13px/1.6 monospace; overflow-wrap:anywhere; color:#495753; }
+  button { cursor:pointer; border:1px solid #165341; border-radius:6px; padding:10px 20px; background:transparent; color:#165341; font:inherit; }
+  #approve { background:#165341; color:white; margin-inline-end:10px; }
+  button:disabled {opacity:.55; cursor:default}
+</style>
+<header><strong>עיתון</strong><span>ייבוא מקומי · E-Ton</span></header>
+<h1>אישור קריאת כתבות ב־Chrome</h1>
+<p>האישור חל על הרשימה הזו בלבד. הכתבות ייפתחו בלשוניות זמניות בפרופיל הנוכחי, עם החיבורים הקיימים שלך לאתרים. התוסף יעביר את הטקסט ופרטי הכתבות לעיתון במחשב ויסגור את הלשוניות שפתח.</p>
+<p>Chrome יבקש הרשאת גישה לאתרים שברשימה. התוסף יסיר את ההרשאה בסיום הייבוא. שליחה לקינדל דורשת אישור נפרד.</p>
+<ol id="pages"></ol>
+<p id="status" role="status">ממתין לבקשה מהמחשב…</p>
+<button id="approve" disabled>אישור חד־פעמי וקריאה</button>
+<button id="cancel">ביטול</button>
+<script type="module" src="review.js"></script>
+</html>

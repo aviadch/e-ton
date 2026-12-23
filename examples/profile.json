@@ -1,0 +1,29 @@
+{
+  "language": "he",
+  "interests": [
+    "מדינת ישראל"
+  ],
+  "schedule": "on demand",
+  "max_articles": 2,
+  "sources": [
+    {
+      "url": "https://he.wikisource.org/wiki/הכרזה_על_הקמת_מדינת_ישראל",
+      "file": "pages/declaration.html",
+      "title": "הכרזה על הקמת מדינת ישראל",
+      "name": "עיתון רשמי, שלוש פסקאות הפתיחה",
+      "date": "14.05.1948",
+      "section": "מן הארכיון"
+    },
+    {
+      "url": "https://he.wikisource.org/wiki/חוק_יסוד:_ירושלים_בירת_ישראל",
+      "file": "pages/jerusalem.html",
+      "title": "חוק-יסוד: ירושלים בירת ישראל",
+      "name": "ספר החוקים, סעיפים 1–3",
+      "date": "1980",
+      "section": "ירושלים"
+    }
+  ],
+  "delivery": {
+    "mode": "local"
+  }
+}

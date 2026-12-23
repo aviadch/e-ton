@@ -1,0 +1,4 @@
+interface:
+  display_name: "E-Ton"
+  short_description: "Curate original articles into a personal Kindle newspaper"
+  default_prompt: "Use $e-ton to prepare my personal newspaper from original articles."

@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "E-Ton · עיתון",
+  "version": "1.0.0",
+  "description": "אישור וייבוא כתבות מהדפדפן למהדורת EPUB מקומית.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsB2GtlBdkgmr4N66OyBnM1PKXxRZJlpM8wvI4S8u5OOXn5SJde7li4JrAkaizbdeGc/0X+VaBKXGg9259NStWggwJfVmP0sZjNOzAA0ajVm2/Vif5hYj4XHnCbKu66MW0TzfUsWP7gcDzUivL9u5oYmg+Womc8SKsrhuGEFhKSvIpzbN72v8BzqJk6GhFqgTZEDmBA9JtlTYHHLPJ41SiW1O9QH5PltQwOXmmpFusscONxc5fCEPGa0z9O9Vvyg0OL4ZUF33sRsH6rzR/MR7iz+nDrz3EaXoXmlQhhPxuRSHMPRekaa0okn+wGoSmDJnYofuouERic1Qn9PHWXumYQIDAQAB",
+  "action": {
+    "default_title": "עיתון · אישור מהדורה"
+  },
+  "permissions": [
+    "nativeMessaging",
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://13tv.co.il/*",
+    "https://c14.co.il/*",
+    "https://calcalist.co.il/*",
+    "https://n12.co.il/*",
+    "https://now14.co.il/*",
+    "https://themarker.com/*",
+    "https://www.13tv.co.il/*",
+    "https://www.c14.co.il/*",
+    "https://www.calcalist.co.il/*",
+    "https://www.mako.co.il/*",
+    "https://www.n12.co.il/*",
+    "https://www.now14.co.il/*",
+    "https://www.themarker.com/*",
+    "https://www.ynet.co.il/*",
+    "https://ynet.co.il/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  }
+}

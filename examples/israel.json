@@ -1,0 +1,101 @@
+{
+  "language": "he",
+  "interests": [
+    "חדשות ישראל",
+    "ממשל ופוליטיקה",
+    "ביטחון",
+    "כלכלה",
+    "חברה"
+  ],
+  "schedule": "on demand",
+  "max_articles": 8,
+  "max_age_hours": 36,
+  "publishers": [
+    {
+      "name": "ynet",
+      "section": "חדשות בארץ",
+      "homepage": "https://www.ynet.co.il/news",
+      "hosts": [
+        "ynet.co.il"
+      ],
+      "body_selector": ".article-body",
+      "lead_selector": ".subTitle",
+      "author_selector": ".authors",
+      "article_paths": [
+        "/article/",
+        "/articles/"
+      ]
+    },
+    {
+      "name": "TheMarker",
+      "section": "כלכלה",
+      "homepage": "https://www.themarker.com/",
+      "hosts": [
+        "themarker.com"
+      ],
+      "article_paths": [
+        "/ty-article",
+        "/ty-opinion",
+        "/ty-magazine"
+      ]
+    },
+    {
+      "name": "כלכליסט",
+      "section": "כלכלה",
+      "homepage": "https://www.calcalist.co.il/",
+      "hosts": [
+        "calcalist.co.il"
+      ],
+      "body_selector": ".article-body",
+      "lead_selector": ".subTitle",
+      "article_paths": [
+        "/article/",
+        "/articles/"
+      ]
+    },
+    {
+      "name": "N12",
+      "section": "חדשות בארץ",
+      "homepage": "https://www.n12.co.il/",
+      "hosts": [
+        "n12.co.il",
+        "www.mako.co.il"
+      ],
+      "body_selector": "article [class*='ArticleBodyWrapper_root']",
+      "lead_selector": "article [class*='ArticleSubtitle_root']",
+      "author_selector": "[class*='AuthorSourceAndSponsor_name__']",
+      "article_paths": [
+        "/article-",
+        "/article/"
+      ]
+    },
+    {
+      "name": "חדשות 13",
+      "section": "חדשות בארץ",
+      "homepage": "https://13tv.co.il/news/",
+      "hosts": [
+        "www.13tv.co.il"
+      ],
+      "article_paths": [
+        "/item/"
+      ]
+    },
+    {
+      "name": "עכשיו 14",
+      "section": "חדשות בארץ",
+      "homepage": "https://www.c14.co.il/",
+      "hosts": [
+        "c14.co.il",
+        "www.now14.co.il",
+        "now14.co.il"
+      ],
+      "article_paths": [
+        "/article/"
+      ]
+    }
+  ],
+  "sources": [],
+  "delivery": {
+    "mode": "local"
+  }
+}
