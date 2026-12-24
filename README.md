@@ -220,3 +220,16 @@ Run `.venv/bin/python -m unittest discover -s tests -v` offline. Use [EPUBCheck]
 
 
 For the optional Chrome integration test, install Playwright in the test virtual environment and run `.venv/bin/python -m playwright install chromium` followed by `.venv/bin/python -m tests.chrome_e2e`. Set `ETON_TEST_CHROME` to an existing Chrome for Testing executable if needed. This test uses a disposable browser profile and simulated article HTML. It pre-grants the test origin because headless Chrome cannot show the native site permission dialog.
+
+### Visual PR verification (screenshots & GIFs)
+
+Every pull request must include visual verification proof (screenshots and/or animated GIFs) demonstrating that the changes work. Run the local verification suite before opening or updating a PR:
+
+```sh
+npm --prefix web run build && npm --prefix web run offline
+.venv/bin/python -m tests.visual_verify
+.venv/bin/python -m tests.check_pr_proof --manifest verification-report/manifest.json
+open verification-report/index.html
+```
+
+This runs end-to-end Playwright checks across the desktop onboarding wizard, mobile offline bundle, generated Hebrew EPUB rendering, and Chrome extension consent flow, writing `verification-report/index.html` (interactive gallery), `verification-report/summary.md` (PR Markdown summary), `verification-report/screenshots/*.png`, and `verification-report/gifs/*.gif` (requires `ffmpeg`; pass `--no-gif` to skip GIF encoding, `--scenarios ...` to run specific flows, or `--publish-assets` to push commit-scoped images/GIFs to the orphan `pr-verification-assets` branch and rewrite `summary.md` with ready-to-embed GitHub URLs).
