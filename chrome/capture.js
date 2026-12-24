@@ -26,7 +26,18 @@ export function readArticle({url, selectors}) {
   const title = text(first(selectors.headline_selector) || first('h1', article) || first('h1'));
   if (!title) return {url, error: "headline"};
   const lead = text(first(selectors.lead_selector));
-  const author = text(first(selectors.author_selector) || first('[rel="author"],[itemprop="author"],.byline', article))
+  const allText = rule => {
+    if (!rule) return '';
+    const seen = [];
+    for (const el of document.querySelectorAll(rule)) {
+      if (!visible(el)) continue;
+      const value = text(el);
+      if (value && !seen.includes(value)) seen.push(value);
+    }
+    return seen.join(', ');
+  };
+  const author = allText(selectors.author_selector)
+    || text(first('[rel="author"],[itemprop="author"],.byline', article))
     || clean(document.querySelector('meta[name="author"]')?.content);
   const stamp = first('time', article);
   const date = clean(document.querySelector('meta[property="article:published_time"]')?.content || stamp?.dateTime || text(stamp));
@@ -41,7 +52,7 @@ export function readArticle({url, selectors}) {
   function visit(node) {
     if (node.nodeType === Node.TEXT_NODE) { pending += node.nodeValue; return; }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
-    if (node.matches('script,style,noscript,iframe,nav,aside,footer,form,button,figure,svg,video,canvas,template,dialog,header time,.advertisement,.ad,.related,.share,.byline,[rel=author],.wp-caption,.sharedaddy,[class*=Outbrain],.comments,.recommendations,.social-share')) return;
+    if (node.matches('script,style,noscript,iframe,nav,aside,footer,form,button,figure,svg,video,canvas,template,dialog,header time,.advertisement,.ad,.related,.share,.byline,[rel=author],.wp-caption,.sharedaddy,[class*=Outbrain],.comments,.recommendations,.social-share,.originalLaunchDate')) return;
     if (node.tagName === 'BR') { pending += ' '; return; }
     if (!visible(node) && getComputedStyle(node).display !== 'contents') return;
     const heading = /^H[1-6]$/.test(node.tagName);

@@ -266,6 +266,16 @@ def extract(item, profile_dir):
             return ""
         return text_of(page.select_one(source[field]))
 
+    def selected_list(field):
+        if not source.get(field):
+            return ""
+        values = []
+        for match in page.select(source[field]):
+            value = text_of(match)
+            if value and value not in values:
+                values.append(value)
+        return ", ".join(values)
+
     def meta(name):
         el = page.find("meta", attrs={"name": name}) or page.find("meta", property=name)
         return clean(el.get("content", "")) if el else ""
@@ -279,7 +289,7 @@ def extract(item, profile_dir):
         or (item.title if "homepage" not in source else "")
     )
     author = (
-        selected("author_selector")
+        selected_list("author_selector")
         or meta("author")
         or text_of(article.select_one('[rel="author"], [itemprop="author"], .byline'))
         or item.author
@@ -297,7 +307,7 @@ def extract(item, profile_dir):
     for el in body.select(
         "script,style,noscript,iframe,nav,aside,footer,form,button,[hidden],"
         "[aria-hidden=true],.advertisement,.ad,.related,.share,.byline,[rel=author],.wp-caption,.sharedaddy,"
-        "figure,[class*=Outbrain],.comments,.recommendations,.social-share"
+        "figure,[class*=Outbrain],.comments,.recommendations,.social-share,.originalLaunchDate"
     ):
         el.decompose()
     if (

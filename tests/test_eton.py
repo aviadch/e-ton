@@ -39,6 +39,9 @@ def article_page(body, title="כותרת"):
 
 class TestPaper(unittest.TestCase):
     def setUp(self):
+        env = patch.dict(os.environ, ETON_NO_TELEMETRY="1")
+        env.start()
+        self.addCleanup(env.stop)
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
@@ -196,17 +199,32 @@ class TestPaper(unittest.TestCase):
         self.run_cli("init", "--israel")
         path = self.home / "page.html"
         path.write_bytes(
-            article_page(
-                '<h2 class="subTitle">כותרת משנה</h2><div class="article-body"><div class="text_editor_paragraph">פתיחה<br>נוספת.</div><h2>נושא</h2>'
+            (
+                '<html lang="he"><meta charset="utf-8">'
+                '<header><h1>ספורט</h1></header>'
+                '<div class="authors">'
+                '<span itemprop="author"><span itemprop="name">איתמר אייכנר</span></span>'
+                '<span itemprop="author"><span itemprop="name">מערכת ONE</span></span>'
+                '<span class="infoSeparator">|</span>'
+                '<span class="date">עודכן: 21:07</span>'
+                "</div>"
+                '<article><h1 class="mainTitle">כותרת ראשית אמיתית</h1>'
+                '<h2 class="subTitle">כותרת משנה</h2>'
+                '<div class="article-body"><div class="text_editor_paragraph">פתיחה<br>נוספת.</div><h2>נושא</h2>'
                 + HTML
-                + "</div><p>חלק אחר באתר</p>"
-            )
+                + '<div class="originalLaunchDate">פורסם לראשונה: 21:07, 23.12.26</div>'
+                + "</div><p>חלק אחר באתר</p></article></html>"
+            ).encode()
         )
         self.run_cli(
-            "build", "--saved", "https://www.ynet.co.il/news/article/123", str(path)
+            "build", "--saved", "https://www.ynet.co.il/sport/article/123", str(path)
         )
+        rows = json.loads(next(self.home.rglob("articles.json")).read_text())
+        self.assertEqual(rows[0]["title"], "כותרת ראשית אמיתית")
+        self.assertEqual(rows[0]["author"], "איתמר אייכנר, מערכת ONE")
         with ZipFile(next(self.home.rglob("editions/*/*.epub"))) as z:
             doc = ET.fromstring(z.read("EPUB/a1.xhtml"))
+        self.assertEqual(doc.find(".//{*}h1").text, "כותרת ראשית אמיתית")
         self.assertEqual(
             [e.text for e in doc.findall(".//{*}article/{*}p") if not e.get("class")],
             ["כותרת משנה", "פתיחה נוספת.", TEXT],

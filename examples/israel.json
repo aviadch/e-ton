@@ -19,8 +19,9 @@
         "ynet.co.il"
       ],
       "body_selector": ".article-body",
+      "headline_selector": "h1.mainTitle",
       "lead_selector": ".subTitle",
-      "author_selector": ".authors",
+      "author_selector": ".authors [itemprop='author']",
       "article_paths": [
         "/article/",
         "/articles/"
