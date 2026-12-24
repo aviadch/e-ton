@@ -133,10 +133,10 @@ def build_plist(
 ):
     resolved_home = Path(home).expanduser().resolve()
     exe = str(python_executable or sys.executable)
+    frozen = getattr(sys, "frozen", False) and python_executable is None
     program = [
         exe,
-        "-m",
-        "eton",
+        *([] if frozen else ["-m", "eton"]),
         "--home",
         str(resolved_home),
         "schedule",
@@ -152,7 +152,7 @@ def build_plist(
     return {
         "Label": label_for(resolved_home),
         "ProgramArguments": program,
-        "WorkingDirectory": str(ROOT),
+        "WorkingDirectory": str(resolved_home if frozen else ROOT),
         "StartCalendarInterval": calendar_intervals(hour, minute, weekdays),
         "StandardOutPath": log_path,
         "StandardErrorPath": log_path,

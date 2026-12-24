@@ -8,6 +8,36 @@
 
 E-Ton has no account, content backend or model dependency. The portable [skill](SKILL.md) works with agents that can read files and run Python locally. For skill discovery, install the **whole project folder** as `e-ton` in the agent's skills directory. A remote agent may process the metadata it sees. The local CLI sends no content to AI providers. Live editions contact publishers, optional Kindle delivery involves Amazon and your email provider, and opt-out [anonymous usage telemetry](#telemetry) reports aggregate usage counts when configured.
 
+## Hebrew onboarding for Mac
+
+Open the [E-Ton setup wizard](https://e-ton.netlify.app/), select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
+
+1. Open `E-Ton.dmg`, drag E-Ton into Applications and launch it there. This development build targets Apple Silicon. It is ad-hoc signed and has not been notarized by Apple. Gatekeeper may block downloaded builds.
+2. On first launch choose the settings file. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
+3. For email delivery, complete the [Amazon and provider steps](#automated-send-to-kindle-setup-5-minute-onboarding). Enter the App Password in the Mac app. It checks SMTP login before saving a new password to Keychain. An existing password for that account is reused. No test message is sent.
+4. Choose whether to build today's edition. The app reveals it in Finder and asks separately before a manual handoff. A recurring email schedule requires explicit approval during setup and uses local Mac time. Keep the app in Applications. Reopen it to build an edition, find the archive or remove a schedule.
+
+This importer is for first setup. If a reader profile already exists, the app opens it and leaves its preferences intact. Use the [profile instructions](#profile) to edit an existing reader. Topic choices guide agent curation. The built-in scheduler rotates through publisher front pages in page order. The Chrome extension remains optional and separate.
+
+### Building the installer and website
+
+On an Apple Silicon Mac with Python 3.11+, Node 22 and the macOS command line tools, run from the repository root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r macos/requirements.txt
+macos/build.sh
+npm --prefix web ci
+npm --prefix web run build
+npm --prefix web run offline
+```
+
+The Mac build creates `dist/E-Ton.app`, a disk image and a sample EPUB from historical excerpts. It stages the downloads in `web/public`. Run the Mac build before the web build to include both downloads. Missing artifacts are omitted from the UI. Use `npm --prefix web run dev` for local web development.
+
+- **Static hosting** — use the contents of `web/dist` including `_headers`. The development site uses Netlify direct uploads. After rebuilding both the Mac app and the static site, publish with `netlify deploy --site e-ton --prod --no-build --dir web/dist`. A Git push alone does not publish the downloads. For a production release, sign the app with Developer ID and notarize and staple the disk image before staging it for the web build.
+- **Local use** — open `dist/onboarding/index.html` directly in a browser. Keep its adjacent downloads in place. Only the static build is intended for hosting.
+- **Browser verification** — after both web builds, install Playwright in the virtual environment and run `ETON_TEST_CHANNEL=chrome .venv/bin/python -m tests.onboarding_e2e` with Google Chrome installed. The test uses a temporary profile and locally intercepted requests. It never installs a real schedule or sends email.
+
 ## Try it
 
 Use Python 3.11+ from the repository root. On Windows replace `python3` with `py -3` and `.venv/bin/python` with `.venv\Scripts\python.exe`.

@@ -192,7 +192,7 @@ def has_password(settings):
     )
 
 
-def store_password(settings, password):
+def store_password(settings, password, *, replace=True):
     if sys.platform != "darwin":
         raise ValueError(
             "Keychain storage is currently supported on macOS. Set ETON_SMTP_PASSWORD instead."
@@ -201,8 +201,9 @@ def store_password(settings, password):
         raise ValueError("Password must be a non-empty single line")
     account = keychain_account(settings)
     # Feed hex bytes over stdin to security -i so the secret never appears in argv.
+    update = "-U " if replace else ""
     command = (
-        f'add-generic-password -U -s "{KEYCHAIN_SERVICE}" '
+        f'add-generic-password {update}-s "{KEYCHAIN_SERVICE}" '
         f'-a "{account}" -T "/usr/bin/security" -X {password.encode("utf-8").hex()}\n'
     )
     result = subprocess.run(
@@ -586,13 +587,14 @@ def interactive_setup(
     return updated
 
 
-def test_connection(settings):
+def test_connection(settings, *, password=None):
     if settings.get("mode") != "email":
         raise ValueError(
             "Delivery mode is not set to email. Run: python -m eton deliver --setup"
         )
     _, _, host, port, security, username = validate_email_settings(settings)
-    password = resolve_password(settings)
+    if password is None:
+        password = resolve_password(settings)
     with _open_smtp(host, port, security) as smtp:
         try:
             smtp.login(username, password)
