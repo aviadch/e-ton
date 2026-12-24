@@ -28,6 +28,10 @@ class TestTelemetry(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
+        self.env_file = self.home / "test.env"
+        env_file = patch.object(telemetry, "ENV_FILE", self.env_file)
+        env_file.start()
+        self.addCleanup(env_file.stop)
 
     def run_cli(self, *args):
         out, err = StringIO(), StringIO()
@@ -38,12 +42,25 @@ class TestTelemetry(unittest.TestCase):
     def test_inactive_without_api_key_makes_no_requests(self):
         with (
             patch.dict(os.environ, {}, clear=False),
-            patch.object(telemetry, "POSTHOG_API_KEY", ""),
             patch("eton.telemetry.send", side_effect=AssertionError),
         ):
             os.environ.pop("ETON_TELEMETRY_KEY", None)
             self.run_cli("init", "--israel")
             self.assertFalse((self.home / telemetry.ID_FILE).exists())
+
+    def test_env_file_supplies_key_and_environment_wins(self):
+        self.env_file.write_text(
+            "# comment\nETON_TELEMETRY_KEY='phc_file'\n"
+            "ETON_TELEMETRY_HOST=https://file.example/\n",
+            encoding="utf-8",
+        )
+        with patch.dict(os.environ):
+            os.environ.pop("ETON_TELEMETRY_KEY", None)
+            os.environ.pop("ETON_TELEMETRY_HOST", None)
+            self.assertEqual(telemetry.api_key(), "phc_file")
+            self.assertEqual(telemetry.endpoint(), "https://file.example/capture/")
+            os.environ["ETON_TELEMETRY_KEY"] = "phc_env"
+            self.assertEqual(telemetry.api_key(), "phc_env")
 
     def test_demo_is_strictly_offline_even_with_key(self):
         with (
