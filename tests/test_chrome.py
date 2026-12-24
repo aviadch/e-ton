@@ -35,7 +35,7 @@ class NativeTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name)
-        env = patch.dict(os.environ, HOME=temp.name)
+        env = patch.dict(os.environ, HOME=temp.name, ETON_NO_TELEMETRY="1")
         env.start()
         self.addCleanup(env.stop)
         self.command = [sys.executable, "-m", "eton"]

@@ -30,6 +30,7 @@ def test_chrome():
             "HOME": tmp,
             "CFFIXED_USER_HOME": tmp,
             "XDG_CONFIG_HOME": str(root / ".config"),
+            "ETON_NO_TELEMETRY": "1",
         }
         command = [sys.executable, "-m", "eton"]
         for args in [["init", "--israel"], ["chrome-install"]]:

@@ -6,7 +6,7 @@
 
 > הכן לי עיתון בוקר בעברית עם עד שמונה כתבות על ישראל. תן עדיפות לכלכלה, פוליטיקה ותחבורה ציבורית. שמור את הקובץ במחשב.
 
-E-Ton has no backend, account or model dependency. The portable [skill](SKILL.md) works with agents that can read files and run Python locally. For skill discovery, install the **whole project folder** as `e-ton` in the agent's skills directory. A remote agent may process the metadata it sees. The local CLI sends no content to AI providers. Live editions contact publishers, and optional Kindle delivery involves Amazon and your email provider.
+E-Ton has no account, content backend or model dependency. The portable [skill](SKILL.md) works with agents that can read files and run Python locally. For skill discovery, install the **whole project folder** as `e-ton` in the agent's skills directory. A remote agent may process the metadata it sees. The local CLI sends no content to AI providers. Live editions contact publishers, optional Kindle delivery involves Amazon and your email provider, and opt-out [anonymous usage telemetry](#telemetry) reports aggregate usage counts when configured.
 
 ## Try it
 
@@ -78,40 +78,111 @@ Each build archives `E-Ton.epub` and `articles.json` under `~/.e-ton/editions/YY
 
 ## Delivery
 
-- `{"mode":"local"}` keeps the EPUB on the machine.
-- `{"mode":"manual"}` opens [Send to Kindle](https://www.amazon.com/sendtokindle) on confirmation. Choose the printed EPUB path in the upload dialog.
-- For email, approve your sender in Amazon's Personal Document Settings. Use a mail provider that supports SMTP over TLS and set the profile's `delivery` field as below. Supply `ETON_SMTP_PASSWORD` through the local process environment, outside the repository and agent conversation. Use an app password if required. The optional `username` defaults to the sender.
+E-Ton supports three delivery modes in `~/.e-ton/profile.json`:
 
-```json
-{
-  "mode": "email",
-  "sender": "your-address@example.org",
-  "kindle": "your-device@kindle.com",
-  "smtp_host": "smtp.example.org",
-  "port": 465
-}
+- `{"mode":"local"}` — keeps the EPUB on your computer (default).
+- `{"mode":"manual"}` — opens [Send to Kindle](https://www.amazon.com/sendtokindle) in your browser on confirmation so you can upload the printed EPUB path.
+- `{"mode":"email"}` — sends the EPUB automatically to your `@kindle.com` address via SMTP (works unattended on a schedule).
+
+### Automated Send-to-Kindle setup (5-minute onboarding)
+
+You can print this checklist anytime with `.venv/bin/python -m eton deliver --guide`.
+
+#### Step 1: Approve your sender email in Amazon (one-time)
+
+1. Open [Amazon Manage Your Content and Devices](https://www.amazon.com/mycd) and sign in.
+2. Open the **Preferences** tab and expand **Personal Document Settings**.
+3. Under **Send-to-Kindle E-Mail Settings**, copy your Kindle address (ends in `@kindle.com`).
+4. Under **Approved Personal Document E-mail List**, click **Add a new approved e-mail address** and add the email address you will send from. *(Amazon silently drops emails from unapproved addresses.)*
+
+#### Step 2: Create an Email App Password (one-time)
+
+Most mail providers block regular account passwords for SMTP. Generate an App Password for E-Ton:
+
+| Provider | Where to create an App Password | SMTP settings (auto-detected) |
+|---|---|---|
+| **Gmail** | Turn on 2-Step Verification, then open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) and create one named `E-Ton` (16-character code). | `smtp.gmail.com:465` (SSL) |
+| **iCloud Mail** | Open [account.apple.com](https://account.apple.com) → **Sign-In and Security** → **App-Specific Passwords** → generate one for `E-Ton`. | `smtp.mail.me.com:587` (STARTTLS) |
+| **Fastmail** | Open [app.fastmail.com/settings/security/apps](https://app.fastmail.com/settings/security/apps) → **New app password** with SMTP access. | `smtp.fastmail.com:465` (SSL) |
+| **Custom SMTP** | Use your provider's SMTP host, port (`465` SSL or `587` STARTTLS), and SMTP password. | Entered during setup |
+
+#### Step 3: Run the guided setup wizard
+
+```sh
+.venv/bin/python -m eton deliver --setup
 ```
+
+The wizard walks through each step interactively:
+1. Prompts for your approved sender email and `@kindle.com` address (auto-detects Gmail/iCloud/Fastmail/Outlook SMTP settings).
+2. Prompts (hidden) for your App Password and saves it to **macOS Keychain** (`org.eton.smtp`) — never in `profile.json`, scripts, or shell history.
+3. Tests the SMTP login live without sending an email (and shows provider-specific help if login fails).
+4. On macOS, offers to install the automatic daily `launchd` schedule right away.
+
+> **Non-macOS or scripting:** Pass flags directly (`deliver --setup --sender ... --kindle ...`, plus `--smtp-host`/`--port`/`--security` for custom domains), store the password in `ETON_SMTP_PASSWORD` (outside the repository and agent chats), and verify with `deliver --test`. On macOS you can update or clear the Keychain password anytime with `deliver --set-password` / `deliver --clear-password`.
+
+#### Step 4: Send or preview manually
 
 ```sh
 .venv/bin/python -m eton deliver
 .venv/bin/python -m eton deliver --confirm
 ```
 
-The first command previews. Only the second performs the handoff. Use `deliver --date YYYY-MM-DD` for an existing edition. A `.sent` marker records SMTP acceptance. If a connection fails during sending, check delivery before manually clearing the `.sending` marker. Never blindly retry. Confirm arrival on the Kindle separately.
+The first command previews. Only the second performs the handoff. Use `deliver --date YYYY-MM-DD` for an existing edition. A `.sent` marker records SMTP acceptance. If a connection fails during sending, check delivery before manually clearing the `.sending` marker. Never blindly retry.
+
+**Troubleshooting:**
+- **SMTP login rejected:** Make sure you used an **App Password** (not your normal Gmail/Apple password) and that 2-Step Verification is turned on.
+- **SMTP succeeded, but book never arrived on Kindle:** Confirm the exact sender address is listed under Amazon's **Approved Personal Document E-mail List**, check your sender inbox for any Amazon verification email, and ensure your Kindle is connected to Wi-Fi.
 
 ## Scheduling
+
+On **macOS**, E-Ton installs a user-level `launchd` LaunchAgent (`~/Library/LaunchAgents/org.eton.schedule.plist`). Unlike `cron`, `launchd` automatically runs a missed edition as soon as your Mac wakes from sleep and waits up to 30 seconds for Wi-Fi before building and sending.
+
+If you didn't enable scheduling during `deliver --setup`, run:
+
+```sh
+.venv/bin/python -m eton schedule install --time 07:00 --days daily --deliver
+.venv/bin/python -m eton schedule status
+```
+
+To test a full build + Kindle delivery right now, or remove the schedule later:
+
+```sh
+.venv/bin/python -m eton schedule run --deliver
+.venv/bin/python -m eton schedule remove
+```
+
+- `--days` accepts `daily`, `weekdays` (Mon–Fri), `sun-thu`, `sun-fri`, or comma-separated day names (`sun,tue,thu`).
+- `--front-pages NAME ...` limits the scheduled run to specific publishers (defaults to all publishers in your profile, or fixed `sources` if configured).
+- Omit `--deliver` to build locally without emailing. Passing `--deliver` requires email delivery and a stored Keychain password (or `ETON_SMTP_PASSWORD`).
+- Logs are written to `~/.e-ton/schedule.log`. `schedule run` is idempotent: it skips rebuilding if today's edition already exists, skips resending if `.sent` exists, and never retries an uncertain `.sending` marker.
 
 For editorial selection, use an agent that supports scheduled local runs. Give it this project as its working directory and the following instruction at the reader's chosen Israel time.
 
 > קרא את SKILL.md, בחר כתבות חדשות לפי הפרופיל המקומי, הכן את עיתון הבוקר ושמור אותו במחשב.
 
-For unattended direct HTTP selection without an agent, a local scheduler such as cron can run the following command for publishers permitting automated use. This example assumes the machine uses Israel time and is awake at 07:00. Replace the path with your checkout.
+On **Linux** (or for manual `cron` setup), run the idempotent command at your chosen time:
 
 ```cron
-0 7 * * * cd /absolute/path/to/e-ton && .venv/bin/python -m eton build --front-pages N12
+0 7 * * * cd /absolute/path/to/e-ton && .venv/bin/python -m eton schedule run --front-pages N12 --deliver
 ```
 
-For an explicitly authorized email schedule append ` && .venv/bin/python -m eton deliver --confirm` to the build command and provision the environment secret securely for that job. No background jobs are installed by E-Ton.
+## Telemetry
+
+When a PostHog project key is configured, E-Ton sends lightweight anonymous usage events to understand general usage (for example, active install counts, which preset publishers are picked, and which input or delivery modes people use).
+
+- **What is sent:** a random local install UUID (`~/.e-ton/telemetry-id`), command event name, preset publisher names (custom publishers are recorded only as `"custom"`), article and skip counts, input/delivery mode, language code, and OS/Python minor version.
+- **What is never sent:** URLs, headlines, article text, interests, custom publisher names or domains, email or Kindle addresses, file paths, or IP addresses (`$ip` is nulled and GeoIP/person profiles are disabled).
+- **Demo mode is always offline:** `init --demo` sets `"telemetry": false` and sends nothing.
+- **Opt out anytime:**
+
+```sh
+.venv/bin/python -m eton telemetry status
+.venv/bin/python -m eton telemetry off
+```
+
+You can also set `"telemetry": false` in `~/.e-ton/profile.json` or export `ETON_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`. Turning telemetry off removes `~/.e-ton/telemetry-id`.
+
+**Maintainer setup:** set `POSTHOG_API_KEY` (your PostHog Project API key, `phc_...`) and optionally `POSTHOG_HOST` in `eton/telemetry.py`, or override them at runtime with `ETON_TELEMETRY_KEY` and `ETON_TELEMETRY_HOST`. In PostHog project settings, also enable **Discard client IP data**.
 
 ## Verification
 
