@@ -10,3 +10,4 @@ __pycache__/
 /web/public/*.dmg
 /build/
 /dist/
+/verification-report/
