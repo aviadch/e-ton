@@ -4,10 +4,13 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Bot,
   Check,
+  ChevronDown,
   ChevronLeft,
   CircleHelp,
   Clock3,
+  Copy,
   Download,
   ExternalLink,
   FileDown,
@@ -18,6 +21,7 @@ import {
   Newspaper,
   Plus,
   Sunrise,
+  Type,
   X,
 } from "lucide-react"
 import "@fontsource-variable/frank-ruhl-libre"
@@ -77,6 +81,38 @@ const modes = [
 const labels = ["תוכן", "תזמון", "קבלה", "התקנה"]
 const dayLabels = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"]
 const email = /^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@[a-z0-9.-]+$/i
+const HEBREW_FONT_GUIDE_URL = "https://noamlerner.com/he/posts/kindle_hebrew_font/"
+const GOOGLE_FONTS_HEBREW_URL = "https://fonts.google.com/?subset=hebrew"
+const GPT_FONT_PROMPT = `עזור לי להתקין פונטים תומכי עברית על מכשיר ה-Kindle שלי באמצעות Computer Use.
+
+פעל לפי השלבים הבאים ועצור לאישור ממני לפני פעולות בלתי צפויות:
+1. ודא שה-Kindle מחובר למחשב בכבל USB ולא נעול. בדוק ב-Finder (ב-Mac) או בסייר הקבצים (ב-Windows) אם הכונן Kindle מופיע.
+   - אם מדובר בדגם חדש (2024+) ב-Mac שמשתמש ב-MTP ולא מופיע ככונן רגיל ב-Finder, בדוק אם מותקן Send to Kindle (USB File Manager) או OpenMTP, או עדכן אותי מה להתקין כדי לגשת לקבצי המכשיר.
+2. פתח בדפדפן את https://fonts.google.com/?subset=hebrew והורד פונט עברי חינמי מומלץ לקריאה (למשל Frank Ruhl Libre או Open Sans — שאל אותי אם יש לי העדפה, ואם לא, בחר ב-Frank Ruhl Libre). לחץ על Get font ואז Download all להורדת קובץ ה-ZIP.
+3. חלץ את קובץ ה-ZIP בתיקיית ההורדות ומצא את קבצי הפונט בסיומת .ttf (עדיף קבצי Regular/Bold מתוך תיקיית static אם קיימת, ואם לא — את קובצי ה-Variable .ttf).
+4. פתח את התיקייה הראשית של ה-Kindle, אתר את התיקייה fonts (באותיות קטנות בלבד; אם אינה קיימת, צור אותה בתיקייה הראשית), והעתק את קבצי ה-.ttf ישירות לתוך Kindle/fonts (ללא תיקיות משנה).
+5. נתק את ה-Kindle מהמחשב בצורה בטוחה (Eject), והסבר לי איך לבחור את הפונט במכשיר: פתיחת ספר בעברית -> לחיצה בחלק העליון של המסך -> Aa -> Font -> Font Family -> בחירת הפונט החדש.`
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {}
+  }
+  const area = document.createElement("textarea")
+  area.value = text
+  area.style.position = "fixed"
+  area.style.opacity = "0"
+  document.body.appendChild(area)
+  area.select()
+  let ok = false
+  try {
+    ok = document.execCommand("copy")
+  } catch {}
+  area.remove()
+  return ok
+}
 
 function download(form) {
   const { publishers, interests, max_articles, recurring, time, days, mode, sender, kindle } = form
@@ -111,8 +147,18 @@ function App() {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(initial)
   const [saved, setSaved] = useState(false)
+  const [hebrewFonts, setHebrewFonts] = useState(null)
+  const [showFontPrompt, setShowFontPrompt] = useState(false)
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const copyTimer = useRef(null)
   const help = useRef(null)
   const heading = useRef(null)
+  async function handleCopyPrompt() {
+    await copyText(GPT_FONT_PROMPT)
+    setCopiedPrompt(true)
+    clearTimeout(copyTimer.current)
+    copyTimer.current = setTimeout(() => setCopiedPrompt(false), 2500)
+  }
   const update = (patch) => {
     setForm((prev) => ({ ...prev, ...patch }))
     setSaved(false)
@@ -374,6 +420,86 @@ function App() {
                       </p>
                     </>
                   )}
+                  <div className="fonts-check">
+                    <h2 className="fonts-title">
+                      <Type size={18} />
+                      האם בקינדל שלך יש פונטים תומכי עברית?
+                    </h2>
+                    <p className="hint">
+                      בחלק מדגמי הקינדל (בעיקר ישנים יותר) עברית דורשת התקנת פונט עברי, וגם בדגמים
+                      חדשים הוספת פונט משפרת משמעותית את חוויית הקריאה.
+                    </p>
+                    <div className="font-choice">
+                      <button
+                        type="button"
+                        aria-pressed={hebrewFonts === true}
+                        onClick={() => setHebrewFonts(true)}
+                      >
+                        כן, יש לי
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={hebrewFonts === false}
+                        onClick={() => setHebrewFonts(false)}
+                      >
+                        לא, צריך להוסיף
+                      </button>
+                    </div>
+                    {hebrewFonts === true && (
+                      <p className="hint">מצוין! המהדורה תיבנה בעברית עם כיוון קריאה מימין לשמאל.</p>
+                    )}
+                    {hebrewFonts === false && (
+                      <div className="fonts-submenu" role="region" aria-label="הוספת פונטים בעברית לקינדל">
+                        <div className="fonts-card">
+                          <div className="fonts-card-title">
+                            <BookOpen size={17} />
+                            מדריך הוספה ידנית לקינדל
+                          </div>
+                          <p className="hint">
+                            מורידים פונט עברי חינמי מ־Google Fonts (כמו Open Sans או Frank Ruhl
+                            Libre), מחברים את הקינדל למחשב ב־USB, מעתיקים את קבצי ה־TTF לתיקיית{" "}
+                            <bdi>fonts</bdi> ובוחרים אותו בקינדל תחת <bdi>Aa ← Font</bdi>.
+                          </p>
+                          <div className="fonts-links">
+                            <External href={HEBREW_FONT_GUIDE_URL}>
+                              למדריך המלא להוספת פונטים בעברית
+                            </External>
+                            <External href={GOOGLE_FONTS_HEBREW_URL}>Google Fonts בעברית</External>
+                          </div>
+                        </div>
+                        <div className="fonts-card">
+                          <div className="fonts-card-title">
+                            <Bot size={17} />
+                            ביצוע אוטומטי בעזרת GPT (Computer Use)
+                          </div>
+                          <p className="hint">
+                            חברו את הקינדל למחשב בכבל USB, העתיקו את ההנחיות והדביקו ב־ChatGPT עם
+                            Computer Use כדי שיתקין עבורכם את הפונט העברי בקינדל.
+                          </p>
+                          <div className="prompt-actions">
+                            <button
+                              type="button"
+                              className="prompt-btn"
+                              onClick={handleCopyPrompt}
+                            >
+                              {copiedPrompt ? <Check size={16} /> : <Copy size={16} />}
+                              {copiedPrompt ? "הפרומפט הועתק" : "העתקת הפרומפט ל־GPT"}
+                            </button>
+                            <button
+                              type="button"
+                              className="prompt-toggle"
+                              aria-expanded={showFontPrompt}
+                              onClick={() => setShowFontPrompt((v) => !v)}
+                            >
+                              {showFontPrompt ? "הסתרת הפרומפט" : "הצגת הפרומפט"}
+                              <ChevronDown size={16} />
+                            </button>
+                          </div>
+                          {showFontPrompt && <pre className="prompt-box">{GPT_FONT_PROMPT}</pre>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
               {step === 4 && (
