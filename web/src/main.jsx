@@ -21,6 +21,7 @@ import {
   Newspaper,
   Plus,
   Sunrise,
+  Tag,
   Type,
   X,
 } from "lucide-react"
@@ -35,6 +36,39 @@ const date = new Intl.DateTimeFormat("he-IL", {
   dateStyle: "full",
   timeZone: "Asia/Jerusalem",
 }).format(new Date())
+const appBuild =
+  typeof __APP_BUILD__ !== "undefined"
+    ? __APP_BUILD__
+    : {
+        version: typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.0.0",
+        commit: null,
+        builtAt: null,
+        mode: "development",
+      }
+const buildModeLabels = {
+  production: "אתר אינטרנט",
+  offline: "קובץ אופליין",
+  development: "פיתוח מקומי",
+}
+function formatBuildDate(iso) {
+  if (!iso) return null
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return iso
+  return new Intl.DateTimeFormat("he-IL", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jerusalem",
+  }).format(parsed)
+}
+const formattedBuildDate = formatBuildDate(appBuild.builtAt)
+const versionSummary = [
+  `E-Ton Web v${appBuild.version}`,
+  appBuild.commit ? `(${appBuild.commit})` : null,
+  appBuild.mode ? `· ${appBuild.mode}` : null,
+  appBuild.builtAt ? `· ${appBuild.builtAt.slice(0, 10)}` : null,
+]
+  .filter(Boolean)
+  .join(" ")
 const publishers = preset.publishers.map((p) => p.name)
 const initial = {
   publishers,
@@ -150,14 +184,23 @@ function App() {
   const [hebrewFonts, setHebrewFonts] = useState(null)
   const [showFontPrompt, setShowFontPrompt] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [copiedVersion, setCopiedVersion] = useState(false)
   const copyTimer = useRef(null)
+  const versionCopyTimer = useRef(null)
   const help = useRef(null)
+  const versionDialog = useRef(null)
   const heading = useRef(null)
   async function handleCopyPrompt() {
     await copyText(GPT_FONT_PROMPT)
     setCopiedPrompt(true)
     clearTimeout(copyTimer.current)
     copyTimer.current = setTimeout(() => setCopiedPrompt(false), 2500)
+  }
+  async function handleCopyVersion() {
+    await copyText(versionSummary)
+    setCopiedVersion(true)
+    clearTimeout(versionCopyTimer.current)
+    versionCopyTimer.current = setTimeout(() => setCopiedVersion(false), 2500)
   }
   const update = (patch) => {
     setForm((prev) => ({ ...prev, ...patch }))
@@ -578,7 +621,22 @@ function App() {
         <Reader date={date} form={form} welcome={!step} />
       </main>
       <footer>
-        <span>עיתון · E-Ton</span>
+        <div className="footer-brand">
+          <span>עיתון · E-Ton</span>
+          <button
+            type="button"
+            className="version-badge"
+            data-testid="app-version"
+            data-version={appBuild.version}
+            aria-label={`פרטי גרסת האתר ${appBuild.version}`}
+            title={versionSummary}
+            onClick={() => versionDialog.current.showModal()}
+          >
+            <Tag size={13} aria-hidden="true" />
+            <span>גרסה</span>
+            <bdi dir="ltr">{appBuild.version}</bdi>
+          </button>
+        </div>
         <span>גרסת פיתוח ל־Mac עם Apple Silicon</span>
       </footer>
       <dialog ref={help} aria-labelledby="help-title">
@@ -598,6 +656,54 @@ function App() {
           אפשר לשמור את העיתון במחשב או להעביר אותו לקינדל דרך Amazon. לשליחה במייל נדרשת סיסמת
           יישום שנשמרת בצרור המפתחות של ה־Mac.
         </p>
+        <p className="dialog-version">
+          גרסת האתר: <bdi dir="ltr">v{appBuild.version}</bdi>
+          {appBuild.commit && (
+            <>
+              {" · "}
+              <bdi dir="ltr">{appBuild.commit}</bdi>
+            </>
+          )}
+        </p>
+      </dialog>
+      <dialog ref={versionDialog} className="version-dialog" aria-labelledby="version-title">
+        <button aria-label="סגירה" onClick={() => versionDialog.current.close()}>
+          <X />
+        </button>
+        <h2 id="version-title">פרטי גרסה</h2>
+        <p>מידע על גרסת אתר ההגדרה של עיתון הפועלת כעת בדפדפן.</p>
+        <dl className="version-meta">
+          <div>
+            <dt>גרסת האתר</dt>
+            <dd>
+              <bdi dir="ltr">v{appBuild.version}</bdi>
+            </dd>
+          </div>
+          {appBuild.commit && (
+            <div>
+              <dt>מזהה גרסה (Commit)</dt>
+              <dd>
+                <bdi dir="ltr">{appBuild.commit}</bdi>
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>מצב הפעלה</dt>
+            <dd>{buildModeLabels[appBuild.mode] || appBuild.mode}</dd>
+          </div>
+          {formattedBuildDate && (
+            <div>
+              <dt>תאריך בנייה</dt>
+              <dd>{formattedBuildDate}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="version-actions">
+          <button type="button" className="prompt-btn" onClick={handleCopyVersion}>
+            {copiedVersion ? <Check size={16} /> : <Copy size={16} />}
+            {copiedVersion ? "פרטי הגרסה הועתקו" : "העתקת פרטי גרסה"}
+          </button>
+        </div>
       </dialog>
     </>
   )

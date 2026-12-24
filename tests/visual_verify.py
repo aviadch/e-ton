@@ -42,6 +42,10 @@ OFFLINE = ROOT / "dist/onboarding/index.html"
 DEFAULT_OUT = ROOT / "verification-report"
 COMMENT_MARKER = "<!-- eton-pr-verify -->"
 
+
+def expected_web_version() -> str:
+    return json.loads((ROOT / "web/package.json").read_text(encoding="utf-8"))["version"]
+
 CHROME_FIXTURE_URL = "https://www.calcalist.co.il/market/article/test"
 CHROME_FIXTURE_HTML = """<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8">
 <article><h1>כותרת מדויקת</h1><h2 class="subTitle">כותרת משנה</h2>
@@ -329,8 +333,23 @@ def verify_onboarding_desktop(
 
         video_path: Path | None = None
         try:
+            web_version = expected_web_version()
             page.goto("https://eton.example/")
             page.locator("h1").wait_for()
+            meta_version = page.locator('meta[name="eton-version"]').get_attribute(
+                "content"
+            )
+            assert meta_version == web_version, (
+                f"Expected meta eton-version={web_version!r}, got {meta_version!r}"
+            )
+            version_badge = page.get_by_test_id("app-version")
+            assert version_badge.is_visible(), "Footer version badge not visible"
+            assert version_badge.get_attribute("data-version") == web_version
+            assert web_version in version_badge.inner_text()
+            version_json_path = SITE / "version.json"
+            assert version_json_path.is_file(), "Missing web/dist/version.json"
+            version_json = json.loads(version_json_path.read_text(encoding="utf-8"))
+            assert version_json["version"] == web_version
             _pause(page, 600, record_gifs)
             result.screenshots.append(
                 _capture(
@@ -338,10 +357,12 @@ def verify_onboarding_desktop(
                     out_dir,
                     "screenshots/01-welcome-desktop.png",
                     "Welcome Page (Desktop)",
-                    "RTL landing screen with live Kindle e-reader preview and Tel Aviv coast illustration.",
+                    f"RTL landing screen with live Kindle e-reader preview and footer version badge (v{web_version}).",
                 )
             )
-            result.checks.append("Welcome page rendered offline with zero network leaks")
+            result.checks.append(
+                f"Welcome page rendered offline with version badge v{web_version} and version.json"
+            )
 
             # Step 1: Sources & article cap
             click("להכנת העיתון שלי")
@@ -446,7 +467,9 @@ def verify_onboarding_desktop(
 
             # Help modal check
             click("איך זה עובד?")
-            page.locator("dialog[open]").wait_for()
+            help_dialog = page.locator("dialog[open]")
+            help_dialog.wait_for()
+            assert f"v{web_version}" in help_dialog.locator(".dialog-version").inner_text()
             _pause(page, 550, record_gifs)
             result.screenshots.append(
                 _capture(
@@ -454,11 +477,36 @@ def verify_onboarding_desktop(
                     out_dir,
                     "screenshots/06-help-modal.png",
                     "Help Modal ('איך זה עובד?')",
-                    "Modal dialog explaining privacy guarantees and Mac app setup.",
+                    "Modal dialog explaining privacy guarantees, Mac app setup, and current web app version.",
                 )
             )
-            page.get_by_role("button", name="סגירה", exact=True).click()
+            help_dialog.get_by_role("button", name="סגירה", exact=True).click()
             _pause(page, 300, record_gifs)
+
+            # Version details dialog check
+            page.get_by_test_id("app-version").click()
+            version_dialog = page.locator(".version-dialog[open]")
+            version_dialog.wait_for()
+            version_text = version_dialog.inner_text()
+            assert f"v{web_version}" in version_text
+            assert "אתר אינטרנט" in version_text
+            click("העתקת פרטי גרסה")
+            page.get_by_role("button", name="פרטי הגרסה הועתקו", exact=True).wait_for()
+            _pause(page, 550, record_gifs)
+            result.screenshots.append(
+                _capture(
+                    page,
+                    out_dir,
+                    "screenshots/06b-version-modal.png",
+                    "Version Details Modal ('פרטי גרסה')",
+                    f"Version details modal opened from footer badge showing v{web_version}, commit SHA, build mode, build date, and copy confirmation.",
+                )
+            )
+            version_dialog.get_by_role("button", name="סגירה", exact=True).click()
+            _pause(page, 300, record_gifs)
+            result.checks.append(
+                f"Version details modal displays v{web_version}, build metadata, and copies version info"
+            )
 
             # Verify switching back to local / on-demand and installing profile
             click("חזרה")
@@ -576,8 +624,12 @@ def verify_onboarding_mobile(
         settings_path = tmp_path / "mobile-setup.json"
         video_path: Path | None = None
         try:
+            web_version = expected_web_version()
             page.goto(OFFLINE.as_uri())
             page.locator("h1").wait_for()
+            version_badge = page.get_by_test_id("app-version")
+            assert version_badge.is_visible(), "Footer version badge not visible on mobile"
+            assert version_badge.get_attribute("data-version") == web_version
             assert page.evaluate("document.body.scrollWidth <= innerWidth"), "Horizontal overflow on mobile welcome"
             _pause(page, 500, record_gifs)
             result.screenshots.append(
@@ -586,8 +638,30 @@ def verify_onboarding_mobile(
                     out_dir,
                     "screenshots/07-welcome-mobile.png",
                     "Welcome Page (Mobile 375px)",
-                    "Single-file offline bundle rendered cleanly at mobile width with no horizontal overflow.",
+                    f"Single-file offline bundle rendered cleanly at mobile width with footer version badge (v{web_version}) and no horizontal overflow.",
                 )
+            )
+
+            version_badge.click()
+            version_dialog = page.locator(".version-dialog[open]")
+            version_dialog.wait_for()
+            assert f"v{web_version}" in version_dialog.inner_text()
+            assert "קובץ אופליין" in version_dialog.inner_text()
+            assert page.evaluate("document.body.scrollWidth <= innerWidth"), "Horizontal overflow on mobile version dialog"
+            _pause(page, 450, record_gifs)
+            result.screenshots.append(
+                _capture(
+                    page,
+                    out_dir,
+                    "screenshots/07b-version-mobile.png",
+                    "Version Details Modal (Mobile 375px)",
+                    f"Offline bundle version details modal showing v{web_version} and offline build mode on 375px mobile viewport.",
+                )
+            )
+            version_dialog.get_by_role("button", name="סגירה", exact=True).click()
+            _pause(page, 250, record_gifs)
+            result.checks.append(
+                f"Offline mobile bundle displays v{web_version} badge and offline build details modal"
             )
 
             click("להכנת העיתון שלי")

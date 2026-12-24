@@ -94,8 +94,37 @@ footer {
   border-top: 1px solid var(--line);
   padding: 19px 0;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   font-size: 14px;
   color: var(--muted);
+}
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdf7;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.version-badge svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.version-badge:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 main {
   flex: 1;
@@ -517,7 +546,7 @@ input[type="time"] {
   font-size: 14px;
   gap: 7px;
 }
-.prompt-btn:hover {
+.prompt-btn:hover:not(:disabled) {
   background: #245e51;
   color: white;
 }
@@ -588,11 +617,51 @@ dialog {
 dialog::backdrop {
   background: #10262080;
 }
-dialog button {
+dialog > button {
   float: left;
 }
 dialog h2 {
   font: 800 34px var(--serif);
+}
+dialog .dialog-version {
+  margin-top: 20px;
+  margin-bottom: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.version-meta {
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.version-meta > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.version-meta dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+.version-meta dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.version-meta dd bdi {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 14px;
+}
+.version-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-start;
 }
 @media (max-width: 950px) {
   main {
@@ -691,6 +760,10 @@ dialog h2 {
   }
   footer {
     font-size: 12px;
+  }
+  .version-badge {
+    font-size: 12px;
+    padding: 2px 8px;
   }
 }
 @media (max-width: 390px) {
