@@ -5,3 +5,8 @@ __pycache__/
 .DS_Store
 *.epub
 .e-ton/
+/web/node_modules/
+/web/dist/
+/web/public/*.dmg
+/build/
+/dist/
