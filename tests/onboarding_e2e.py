@@ -71,6 +71,23 @@ def run():
         click("המשך")
         click("שליחה לקינדל בדוא״ל")
         assert page.locator('input[type="password"]').count() == 0
+        assert page.locator(".fonts-submenu").count() == 0
+        click("לא, צריך להוסיף")
+        assert page.locator(".fonts-submenu").is_visible()
+        guide_link = page.get_by_role(
+            "link", name="למדריך המלא להוספת פונטים בעברית"
+        )
+        assert (
+            guide_link.get_attribute("href")
+            == "https://noamlerner.com/he/posts/kindle_hebrew_font/"
+        )
+        assert page.locator(".prompt-box").count() == 0
+        click("הצגת הפרומפט")
+        assert "Computer Use" in page.locator(".prompt-box").inner_text()
+        click("העתקת הפרומפט ל־GPT")
+        page.get_by_role("button", name="הפרומפט הועתק", exact=True).wait_for()
+        click("כן, יש לי")
+        assert page.locator(".fonts-submenu").count() == 0
         page.get_by_placeholder("you@gmail.com").fill("test@icloud.com")
         page.get_by_placeholder("reader@kindle.com").fill("reader@example.org")
         assert page.locator(".actions .primary").is_disabled()
@@ -96,7 +113,11 @@ def run():
         page.set_viewport_size({"width": 375, "height": 810})
         page.goto(OFFLINE.as_uri())
         click("להכנת העיתון שלי")
-        for _ in range(3):
+        for step_index in range(3):
+            if step_index == 2:
+                click("לא, צריך להוסיף")
+                click("הצגת הפרומפט")
+                assert page.locator(".prompt-box").is_visible()
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
             click("המשך")
         assert export()[1] is None
