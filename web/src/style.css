@@ -569,6 +569,18 @@ li::marker {
 .install li {
   margin-block: 20px;
 }
+.install .command {
+  margin: 0;
+  font: 400 13.5px/1.6 ui-monospace, Menlo, monospace;
+  text-align: left;
+  user-select: all;
+}
+.install .install-note {
+  margin-top: 10px;
+}
+.install .fonts-card li {
+  margin-block: 6px;
+}
 .install strong {
   font-size: 19px;
 }

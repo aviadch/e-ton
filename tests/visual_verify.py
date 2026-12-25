@@ -212,7 +212,7 @@ def _serve_static_site(route, errors: list[str]) -> None:
         return
     headers = dict(
         line.strip().split(": ", 1)
-        for line in (SITE / "_headers").read_text().splitlines()[1:]
+        for line in (SITE / "_headers").read_text().split("\n\n")[0].splitlines()[1:]
     )
     route.fulfill(path=SITE / (url.path.lstrip("/") or "index.html"), headers=headers)
 
@@ -297,6 +297,7 @@ def verify_onboarding_desktop(
         context_kwargs: dict[str, object] = {
             "viewport": {"width": 1280, "height": 860},
             "accept_downloads": True,
+            "permissions": ["clipboard-read", "clipboard-write"],
         }
         if record_gifs:
             context_kwargs["record_video_dir"] = str(video_dir)
@@ -443,6 +444,32 @@ def verify_onboarding_desktop(
             result.checks.append(
                 "Exported E-Ton.settings.json validated via onboarding.read_setup()"
             )
+
+            if (SITE / "E-Ton.dmg").is_file():
+                assert (SITE / "install.sh").is_file()
+                click("העתקת פקודת ההתקנה")
+                page.get_by_role("button", name="הפקודה הועתקה", exact=True).wait_for()
+                assert (
+                    page.evaluate("navigator.clipboard.readText()")
+                    == "curl -fsSL https://e-ton.netlify.app/install.sh | bash"
+                )
+                click("התקנה בלי Terminal")
+                assert page.get_by_role("link", name="הורדת היישום ל־Mac").is_visible()
+                page.locator(".install").scroll_into_view_if_needed()
+                _pause(page, 650, record_gifs)
+                result.screenshots.append(
+                    _capture(
+                        page,
+                        out_dir,
+                        "screenshots/05b-step4-install-options.png",
+                        "Step 4 — Terminal Command & DMG Alternative",
+                        "One-line Terminal installer copied, with the DMG and Gatekeeper approval steps expanded.",
+                        full_page=True,
+                    )
+                )
+                result.checks.append(
+                    "Terminal install command copies exactly; DMG steps expand on demand"
+                )
 
             # Help modal check
             click("איך זה עובד?")
@@ -623,8 +650,13 @@ def verify_onboarding_mobile(
             assert plan is None
 
             if (OFFLINE.parent / "E-Ton.dmg").is_file():
+                assert page.locator(".command").is_visible()
+                click("התקנה בלי Terminal")
                 assert page.get_by_role("link", name="הורדת היישום ל־Mac").is_visible()
-                result.checks.append("Mac DMG installer download button visible")
+                assert page.evaluate("document.body.scrollWidth <= innerWidth"), (
+                    "Horizontal overflow in mobile install options"
+                )
+                result.checks.append("Terminal command and DMG download fit the mobile viewport")
             else:
                 result.checks.append("Installer gracefully omitted when Mac DMG is not bundled")
 
@@ -638,6 +670,7 @@ def verify_onboarding_mobile(
                     "screenshots/09-step4-install-mobile.png",
                     "Step 4 — Install (Mobile 375px)",
                     "Mobile download & installation checklist with valid E-Ton.settings.json export.",
+                    full_page=True,
                 )
             )
             result.checks.append("Zero horizontal overflow across all mobile wizard steps")
