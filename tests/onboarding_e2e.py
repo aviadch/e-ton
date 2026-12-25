@@ -39,7 +39,7 @@ def run():
                 return
             headers = dict(
                 line.strip().split(": ", 1)
-                for line in (SITE / "_headers").read_text().splitlines()[1:]
+                for line in (SITE / "_headers").read_text().split("\n\n")[0].splitlines()[1:]
             )
             route.fulfill(
                 path=SITE / (url.path.lstrip("/") or "index.html"), headers=headers
@@ -121,9 +121,12 @@ def run():
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
             click("המשך")
         assert export()[1] is None
-        for asset_name in ("sample.epub", "E-Ton.dmg"):
+        for asset_name in ("sample.epub", "E-Ton.dmg", "install.sh"):
             assert (OFFLINE.parent / asset_name).is_file()
+        assert "e-ton.netlify.app/install.sh | bash" in page.locator(".command").inner_text()
+        click("התקנה בלי Terminal")
         assert page.get_by_role("link", name="הורדת היישום ל־Mac").is_visible()
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
         assert not errors, errors
         browser.close()
         print("Static site and offline file passed the onboarding round trip.")

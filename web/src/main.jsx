@@ -21,6 +21,7 @@ import {
   Newspaper,
   Plus,
   Sunrise,
+  Terminal,
   Type,
   X,
 } from "lucide-react"
@@ -83,6 +84,7 @@ const dayLabels = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"]
 const email = /^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@[a-z0-9.-]+$/i
 const HEBREW_FONT_GUIDE_URL = "https://noamlerner.com/he/posts/kindle_hebrew_font/"
 const GOOGLE_FONTS_HEBREW_URL = "https://fonts.google.com/?subset=hebrew"
+const INSTALL_COMMAND = "curl -fsSL https://e-ton.netlify.app/install.sh | bash"
 const GPT_FONT_PROMPT = `עזור לי להתקין פונטים תומכי עברית על מכשיר ה-Kindle שלי באמצעות Computer Use.
 
 פעל לפי השלבים הבאים ועצור לאישור ממני לפני פעולות בלתי צפויות:
@@ -150,6 +152,8 @@ function App() {
   const [hebrewFonts, setHebrewFonts] = useState(null)
   const [showFontPrompt, setShowFontPrompt] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [copiedCommand, setCopiedCommand] = useState(false)
+  const [showDmg, setShowDmg] = useState(false)
   const copyTimer = useRef(null)
   const help = useRef(null)
   const heading = useRef(null)
@@ -158,6 +162,11 @@ function App() {
     setCopiedPrompt(true)
     clearTimeout(copyTimer.current)
     copyTimer.current = setTimeout(() => setCopiedPrompt(false), 2500)
+  }
+  async function handleCopyCommand() {
+    if (!(await copyText(INSTALL_COMMAND))) return
+    setCopiedCommand(true)
+    setTimeout(() => setCopiedCommand(false), 2500)
   }
   const update = (patch) => {
     setForm((prev) => ({ ...prev, ...patch }))
@@ -538,20 +547,60 @@ function App() {
                       {__HAS_INSTALLER__ ? (
                         <>
                           <p className="hint">
-                            פתחו את קובץ ה־DMG וגררו את E-Ton לתיקיית Applications. גרסת פיתוח
-                            למחשבי Apple Silicon, ללא אישור הפצה של Apple.
+                            פתחו את <bdi>Terminal</bdi> (מסוף) דרך חיפוש Spotlight, הדביקו את הפקודה
+                            ולחצו Enter. היא מורידה את עיתון, מעתיקה אותו לתיקיית היישומים ופותחת
+                            אותו. למחשבי Apple Silicon.
                           </p>
-                          <a download href="./E-Ton.dmg">
-                            <Download size={18} />
-                            הורדת היישום ל־Mac
-                          </a>
+                          <pre className="prompt-box command" dir="ltr">
+                            {INSTALL_COMMAND}
+                          </pre>
+                          <div className="prompt-actions">
+                            <button type="button" className="prompt-btn" onClick={handleCopyCommand}>
+                              {copiedCommand ? <Check size={16} /> : <Terminal size={16} />}
+                              {copiedCommand ? "הפקודה הועתקה" : "העתקת פקודת ההתקנה"}
+                            </button>
+                            <button
+                              type="button"
+                              className="prompt-toggle"
+                              aria-expanded={showDmg}
+                              onClick={() => setShowDmg((v) => !v)}
+                            >
+                              התקנה בלי Terminal
+                              <ChevronDown size={16} />
+                            </button>
+                          </div>
+                          <p className="hint install-note">
+                            ייתכן שה־Mac יזהיר לפני הדבקת פקודה מאתר. ודאו שהיא זהה לפקודה שכאן ובחרו
+                            ״הדבקה בכל זאת״. אפשר לקרוא קודם את <a href="./install.sh">קוד ההתקנה</a>.
+                          </p>
+                          {showDmg && (
+                            <div className="fonts-card" role="region" aria-label="התקנה בלי Terminal">
+                              <p className="hint">
+                                עיתון עדיין לא אושר על ידי Apple, ולכן ה־Mac יחסום את הפתיחה הראשונה.
+                                אשרו אותה פעם אחת, רק אם הורדתם את הקובץ מהאתר הזה:
+                              </p>
+                              <ol className="hint">
+                                <li>
+                                  פתחו את קובץ ה־DMG וגררו את E-Ton לתיקיית <bdi>Applications</bdi>.
+                                </li>
+                                <li>פתחו את E-Ton וסגרו את הודעת החסימה.</li>
+                                <li>
+                                  בהגדרות המערכת, תחת ״פרטיות ואבטחה״, גללו למטה ולחצו ״פתח בכל זאת״.
+                                </li>
+                              </ol>
+                              <a download href="./E-Ton.dmg">
+                                <Download size={18} />
+                                הורדת היישום ל־Mac
+                              </a>
+                            </div>
+                          )}
                         </>
                       ) : (
                         <p className="hint">קובץ ההתקנה אינו זמין בגרסה זו של האתר.</p>
                       )}
                     </li>
                     <li>
-                      <strong>פותחים את E-Ton מתוך Applications</strong>
+                      <strong>בוחרים את קובץ ההגדרות ב־E-Ton</strong>
                       <p className="hint">
                         בהפעלה הראשונה בוחרים את <bdi>E-Ton.settings.json</bdi>, מאשרים את ההגדרות
                         ומכינים מהדורה ראשונה. פרופיל קיים יישמר.
