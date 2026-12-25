@@ -145,6 +145,39 @@ function External({ href, children }) {
   )
 }
 
+function Command({ className = "" }) {
+  // Wrap only between words, so the address never breaks at its hyphen.
+  return (
+    <pre className={`command ${className}`} dir="ltr">
+      {INSTALL_COMMAND.split(" ").map((word, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && " "}
+          <span>{word}</span>
+        </React.Fragment>
+      ))}
+    </pre>
+  )
+}
+
+function InstallCommand({ copied, onCopy, children }) {
+  return (
+    <>
+      <Command className="prompt-box" />
+      <div className="prompt-actions">
+        <button type="button" className="prompt-btn" onClick={onCopy}>
+          {copied ? <Check size={16} /> : <Terminal size={16} />}
+          {copied ? "הפקודה הועתקה" : "העתקת פקודת ההתקנה"}
+        </button>
+        {children}
+      </div>
+      <p className="hint install-note">
+        ייתכן שה־Mac יזהיר לפני הדבקת פקודה מאתר. ודאו שהיא זהה לפקודה שכאן ובחרו ״הדבקה בכל זאת״.
+        אפשר לקרוא קודם את <a href="./install.sh">קוד ההתקנה</a>.
+      </p>
+    </>
+  )
+}
+
 function App() {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(initial)
@@ -211,6 +244,9 @@ function App() {
           עיתון
         </button>
         <span className="today">{date}</span>
+        <a className="docs" href="https://github.com/aviadch/e-ton" target="_blank" rel="noreferrer">
+          GitHub
+        </a>
         <button className="help" onClick={() => help.current.showModal()}>
           <CircleHelp size={18} />
           איך זה עובד?
@@ -230,25 +266,41 @@ function App() {
                 <em>בכל בוקר.</em>
               </h1>
               <p className="intro">
-                בוחרים מקורות חדשות מישראל, קובעים שעה ומקבלים מהדורה אחת בעברית, עם הכתבות המקוריות
-                לקריאה נוחה בקינדל.
+                כתבות מקוריות מאתרי החדשות בישראל, במהדורה אחת בעברית לקריאה נוחה בקינדל.
               </p>
+              {__HAS_INSTALLER__ ? (
+                <div className="get">
+                  <h2>התקנה ב־Mac</h2>
+                  <div className="get-command" dir="ltr">
+                    <Command />
+                    <button className="primary" onClick={handleCopyCommand} dir="rtl">
+                      {copiedCommand ? <Check size={18} /> : <Copy size={18} />}
+                      <span aria-live="polite">{copiedCommand ? "הועתק" : "העתקה"}</span>
+                    </button>
+                  </div>
+                  <p>
+                    מדביקים ב־<bdi>Terminal</bdi>, עונים על כמה שאלות והמהדורה הראשונה בדרך.
+                  </p>
+                  <p className="small">
+                    למחשבי Apple Silicon · ללא הרשמה ·{" "}
+                    <a href="./install.sh">קוד ההתקנה</a>
+                    <br />
+                    ה־Mac מזהיר לפני ההדבקה? ודאו שהפקודה זהה ובחרו ״הדבקה בכל זאת״.
+                  </p>
+                </div>
+              ) : null}
               <div className="start">
-                <button className="primary" onClick={() => go(1)}>
-                  להכנת העיתון שלי
-                  <ArrowLeft />
+                <button className={__HAS_INSTALLER__ ? "link" : "primary"} onClick={() => go(1)}>
+                  הגדרה באתר, בלי Terminal
+                  <ArrowLeft size={18} />
                 </button>
                 {__HAS_SAMPLE__ && (
                   <a href="./sample.epub" download="E-Ton.epub">
-                    <BookOpen size={19} />
+                    <BookOpen size={18} />
                     הורדת דוגמה
                   </a>
                 )}
               </div>
-              <p className="small">
-                <LockKeyhole size={15} />
-                ללא הרשמה · ההגדרות נשארות במחשב שלך
-              </p>
             </>
           ) : (
             <>
@@ -549,16 +601,9 @@ function App() {
                           <p className="hint">
                             פתחו את <bdi>Terminal</bdi> (מסוף) דרך חיפוש Spotlight, הדביקו את הפקודה
                             ולחצו Enter. היא מורידה את עיתון, מעתיקה אותו לתיקיית היישומים ופותחת
-                            אותו. למחשבי Apple Silicon.
+                            את ההגדרה. למחשבי Apple Silicon.
                           </p>
-                          <pre className="prompt-box command" dir="ltr">
-                            {INSTALL_COMMAND}
-                          </pre>
-                          <div className="prompt-actions">
-                            <button type="button" className="prompt-btn" onClick={handleCopyCommand}>
-                              {copiedCommand ? <Check size={16} /> : <Terminal size={16} />}
-                              {copiedCommand ? "הפקודה הועתקה" : "העתקת פקודת ההתקנה"}
-                            </button>
+                          <InstallCommand copied={copiedCommand} onCopy={handleCopyCommand}>
                             <button
                               type="button"
                               className="prompt-toggle"
@@ -568,11 +613,7 @@ function App() {
                               התקנה בלי Terminal
                               <ChevronDown size={16} />
                             </button>
-                          </div>
-                          <p className="hint install-note">
-                            ייתכן שה־Mac יזהיר לפני הדבקת פקודה מאתר. ודאו שהיא זהה לפקודה שכאן ובחרו
-                            ״הדבקה בכל זאת״. אפשר לקרוא קודם את <a href="./install.sh">קוד ההתקנה</a>.
-                          </p>
+                          </InstallCommand>
                           {showDmg && (
                             <div className="fonts-card" role="region" aria-label="התקנה בלי Terminal">
                               <p className="hint">
@@ -602,7 +643,8 @@ function App() {
                     <li>
                       <strong>בוחרים את קובץ ההגדרות ב־E-Ton</strong>
                       <p className="hint">
-                        בהפעלה הראשונה בוחרים את <bdi>E-Ton.settings.json</bdi>, מאשרים את ההגדרות
+                        ב־Terminal בוחרים ״קובץ הגדרות מהאתר״ וגוררים לחלון את{" "}
+                        <bdi>E-Ton.settings.json</bdi>. ביישום בוחרים את הקובץ בהפעלה הראשונה. מאשרים
                         ומכינים מהדורה ראשונה. פרופיל קיים יישמר.
                       </p>
                     </li>
@@ -636,11 +678,15 @@ function App() {
         </button>
         <h2 id="help-title">איך זה עובד?</h2>
         <p>
-          בוחרים מה לקרוא ומורידים קובץ הגדרות אישי. האתר פועל בדפדפן, בלי חשבון ובלי לשלוח את
+          מריצים פקודה אחת ב־Terminal. היא מתקינה את עיתון, שואלת מה לקרוא ומתי ומציעה להכין מהדורה
+          ראשונה. שום דבר לא נשמר לפני אישור בסוף.
+        </p>
+        <p>
+          אפשר גם לבחור כאן באתר ולהוריד קובץ הגדרות אישי. האתר פועל בדפדפן, בלי חשבון ובלי לשלוח את
           הבחירות לשרת. רענון הדף מאפס את הטופס.
         </p>
         <p>
-          היישום ב־Mac קורא את הקובץ ומכין מהדורות מאתרי החדשות שבחרת. הזמינות תלויה בכל אתר
+          היישום ב־Mac מכין מהדורות מאתרי החדשות שבחרת. הזמינות תלויה בכל אתר
           ובהרשאות הקריאה. כתבות חסומות עשויות להישמט.
         </p>
         <p>

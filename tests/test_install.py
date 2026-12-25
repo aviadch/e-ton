@@ -2,6 +2,8 @@
 
 import os
 import plistlib
+import pty
+import select
 import shutil
 import subprocess
 import sys
@@ -59,7 +61,10 @@ class InstallTests(unittest.TestCase):
         contents = stage / "E-Ton.app" / "Contents"
         (contents / "MacOS").mkdir(parents=True)
         (contents / "Resources").mkdir()
-        shutil.copy("/usr/bin/true", contents / "MacOS" / "E-Ton")
+        # A script reports how the installer starts the app from a terminal.
+        program = contents / "MacOS" / "E-Ton"
+        program.write_text('#!/bin/bash\n[ -t 0 ] && printf "started %s" "$*"\n')
+        program.chmod(0o755)
         (contents / "Resources" / "version").write_text(version)
         with (contents / "Info.plist").open("wb") as stream:
             plistlib.dump(
@@ -81,16 +86,16 @@ class InstallTests(unittest.TestCase):
     def serve(self, version):
         shutil.copy(self.images / f"{version}.dmg", self.dmg)
 
+    def env(self):
+        path = f"{self.bin}:{os.environ['PATH']}"
+        return {**os.environ, "HOME": str(self.home), "PATH": path}
+
     def install(self):
         # Pipe the script in, exactly as the published command does.
         return subprocess.run(
             ["/bin/bash", "-s", "--", str(self.folder)],
             input=SCRIPT.read_text(encoding="utf-8"),
-            env={
-                **os.environ,
-                "HOME": str(self.home),
-                "PATH": f"{self.bin}:{os.environ['PATH']}",
-            },
+            env=self.env(),
             capture_output=True,
             text=True,
         )
@@ -125,6 +130,40 @@ class InstallTests(unittest.TestCase):
         update = self.install()
         self.assertEqual(update.returncode, 0, update.stderr)
         self.assertNotIn("E-Ton.settings.json", update.stdout)
+
+    def test_new_readers_continue_in_the_terminal(self):
+        self.serve("one")
+
+        def run():
+            # The script arrives on standard input while the output is a terminal.
+            terminal, output = pty.openpty()
+            with ThreadPoolExecutor() as pool, SCRIPT.open() as script:
+                result = pool.submit(
+                    subprocess.run,
+                    ["/bin/bash", "-s", "--", str(self.folder)],
+                    stdin=script,
+                    stdout=output,
+                    stderr=output,
+                    env=self.env(),
+                    timeout=30,
+                )
+                printed = b""
+                while not result.done() or select.select([terminal], [], [], 0)[0]:
+                    if select.select([terminal], [], [], 0.05)[0]:
+                        printed += os.read(terminal, 4096)
+            os.close(output)
+            os.close(terminal)
+            self.assertEqual(result.result().returncode, 0, printed.decode())
+            return printed.decode()
+
+        self.assertIn("started setup", run())
+        self.assertFalse(self.opened.exists())
+        self.assert_clean()
+        profile = self.home / ".e-ton" / "profile.json"
+        profile.parent.mkdir()
+        profile.write_text("{}")
+        self.assertNotIn("started", run())
+        self.assertEqual(self.opened.read_text(), str(self.app))
 
     def test_failures_keep_the_installed_version(self):
         self.serve("one")

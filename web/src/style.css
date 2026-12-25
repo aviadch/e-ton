@@ -86,8 +86,11 @@ header {
   border-inline-start: 1px solid var(--line);
   font-size: 15px;
 }
+.docs {
+  margin-inline: auto 26px;
+  font-weight: 500;
+}
 .help {
-  margin-inline-start: auto;
   font-weight: 500;
 }
 footer {
@@ -144,7 +147,7 @@ nav,
 }
 .start {
   gap: 30px;
-  margin: 36px 0 20px;
+  margin: 28px 0 0;
 }
 .start a {
   white-space: nowrap;
@@ -532,10 +535,10 @@ input[type="time"] {
 .prompt-toggle:hover {
   border-color: var(--accent);
 }
-.prompt-toggle svg {
+.prompt-toggle svg:last-child {
   transition: transform 0.15s;
 }
-.prompt-toggle[aria-expanded="true"] svg {
+.prompt-toggle[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
 }
 .prompt-box {
@@ -569,14 +572,68 @@ li::marker {
 .install li {
   margin-block: 20px;
 }
-.install .command {
+.command {
   margin: 0;
   font: 400 13.5px/1.6 ui-monospace, Menlo, monospace;
   text-align: left;
   user-select: all;
 }
-.install .install-note {
+.install-note {
   margin-top: 10px;
+}
+.command span {
+  white-space: nowrap;
+}
+.get {
+  margin-top: 30px;
+}
+.get h2 {
+  font: 700 18px "Heebo Variable", Arial, sans-serif;
+  margin: 0 0 10px;
+}
+.get p {
+  font-size: 16px;
+  line-height: 1.6;
+  margin-top: 12px;
+}
+.get .small {
+  display: block;
+  font-size: 15px;
+  margin-top: 4px;
+}
+.get-command {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: #fffdf7;
+}
+.get-command .command {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.get-command .primary,
+.get-command .primary:hover:not(:disabled) {
+  padding: 11px 16px;
+  font-size: 16px;
+  gap: 8px;
+  min-width: 104px;
+}
+.welcome {
+  grid-template-columns: 1.55fr 1fr;
+  gap: 5%;
+}
+.welcome h1 {
+  font-size: clamp(60px, 6vw, 88px);
+  margin: 18px 0;
+}
+.link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .install .fonts-card li {
   margin-block: 6px;
@@ -648,6 +705,10 @@ dialog h2 {
     font-size: clamp(62px, 15vw, 85px);
     margin: 17px 0;
   }
+  .welcome h1 {
+    font-size: clamp(50px, 14vw, 74px);
+    margin: 14px 0;
+  }
   .intro {
     font-size: 18px;
   }
@@ -664,8 +725,20 @@ dialog h2 {
     padding: 13px 15px;
   }
   .start a,
+  .start .link,
   .small {
-    font-size: 14px;
+    font-size: 15px;
+  }
+  .docs {
+    margin-inline-end: 18px;
+  }
+  .get {
+    margin-top: 24px;
+  }
+  .get-command {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
   }
   .preview {
     width: min(85%, 360px);

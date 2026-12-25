@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from pathlib import Path
 
 from . import delivery, schedule
@@ -40,7 +41,10 @@ def read_setup(path):
     with Path(path).open("rb") as stream:
         raw = stream.read(LIMIT + 1)
     _require(len(raw) <= LIMIT)
-    data = json.loads(raw.decode("utf-8"))
+    return parse_setup(json.loads(raw.decode("utf-8")))
+
+
+def parse_setup(data):
     _keys(
         data,
         "version",
@@ -87,6 +91,16 @@ def read_setup(path):
     return profile, plan
 
 
+def can_schedule():
+    """A schedule keeps pointing at this program, so the Mac app must be in its final place."""
+    if sys.platform != "darwin":
+        return False
+    if not getattr(sys, "frozen", False):
+        return True
+    app = Path(sys.executable).resolve().parents[2]
+    return app.parent in (Path("/Applications"), Path.home() / "Applications")
+
+
 def ensure_new(home):
     if (home / "profile.json").exists() or schedule.plist_path(home).exists():
         raise FileExistsError("Reader profile or schedule already exists")
@@ -124,7 +138,7 @@ def install(home, profile, plan, *, password=None):
                     days=",".join(plan["days"]),
                     deliver=email,
                 )
-        except Exception:
+        except BaseException:  # Ctrl+C in the terminal must undo this too.
             path.unlink(missing_ok=True)
             if plan and schedule.plist_path(home).exists():
                 schedule.remove(home)

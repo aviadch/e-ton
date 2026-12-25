@@ -59,7 +59,7 @@ def run():
             return onboarding.read_setup(path)
 
         page.goto("https://eton.example/")
-        click("להכנת העיתון שלי")
+        click("הגדרה באתר, בלי Terminal")
         for button in page.locator(".publishers button").all():
             button.click()
         assert page.locator(".actions .primary").is_disabled()
@@ -112,7 +112,11 @@ def run():
         assert load_profile(home / "profile.json")["delivery"] == {"mode": "local"}
         page.set_viewport_size({"width": 375, "height": 810})
         page.goto(OFFLINE.as_uri())
-        click("להכנת העיתון שלי")
+        assert "install.sh | bash" in " ".join(
+            page.locator(".get-command .command").inner_text().split()
+        )
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        click("הגדרה באתר, בלי Terminal")
         for step_index in range(3):
             if step_index == 2:
                 click("לא, צריך להוסיף")
@@ -123,7 +127,9 @@ def run():
         assert export()[1] is None
         for asset_name in ("sample.epub", "E-Ton.dmg", "install.sh"):
             assert (OFFLINE.parent / asset_name).is_file()
-        assert "e-ton.netlify.app/install.sh | bash" in page.locator(".command").inner_text()
+        assert "e-ton.netlify.app/install.sh | bash" in " ".join(
+            page.locator(".command").inner_text().split()
+        )
         click("התקנה בלי Terminal")
         assert page.get_by_role("link", name="הורדת היישום ל־Mac").is_visible()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")

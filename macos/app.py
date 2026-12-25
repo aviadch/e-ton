@@ -10,7 +10,7 @@ from pathlib import Path
 import certifi
 
 from eton import delivery, onboarding, schedule
-from eton.__main__ import load_profile, main
+from eton.__main__ import cli, load_profile, main
 from eton.locale import ISRAEL
 
 HOME = Path.home() / ".e-ton"
@@ -88,14 +88,12 @@ def setup():
     if choices is None:
         return False
     profile, plan = choices
-    if plan and getattr(sys, "frozen", False):
-        app = Path(sys.executable).resolve().parents[2]
-        if app.parent not in (Path("/Applications"), Path.home() / "Applications"):
-            ask(
-                "העבירו את עיתון לתיקיית היישומים",
-                "כדי להפעיל את התזמון, פתחו את E-Ton מתוך Applications ונסו שוב.",
-            )
-            return False
+    if plan and not onboarding.can_schedule():
+        ask(
+            "העבירו את עיתון לתיקיית היישומים",
+            "כדי להפעיל את התזמון, פתחו את E-Ton מתוך Applications ונסו שוב.",
+        )
+        return False
     settings = profile["delivery"]
     email = settings["mode"] == "email"
     lines = [
@@ -233,7 +231,7 @@ if __name__ == "__main__":
     # Standalone Macs may have no Python or OpenSSL certificate store.
     os.environ.setdefault("SSL_CERT_FILE", certifi.where())
     if len(sys.argv) > 1:
-        main()
+        cli()
     else:
         import Cocoa
 
