@@ -8,12 +8,29 @@
 
 E-Ton has no account, content backend or model dependency. The portable [skill](SKILL.md) works with agents that can read files and run Python locally. For skill discovery, install the **whole project folder** as `e-ton` in the agent's skills directory. A remote agent may process the metadata it sees. The local CLI sends no content to AI providers. Live editions contact publishers, optional Kindle delivery involves Amazon and your email provider, and opt-out [anonymous usage telemetry](#telemetry) reports aggregate usage counts when configured.
 
+## Set up in the terminal
+
+On an Apple Silicon Mac, one command installs E-Ton and asks everything it needs, in Hebrew:
+
+```sh
+curl -fsSL https://e-ton.netlify.app/install.sh | bash
+```
+
+It covers the same choices as the website: sources, article count, topics, schedule and delivery. For Kindle email it links to the Amazon and provider pages, hides the App Password while you type, checks the login and stores it in Keychain. Nothing is saved until you approve the summary, and Ctrl+C before that leaves no settings behind. It then offers to add an `eton` command and to build the first edition.
+
+- **Keys** — arrows move, Space marks, Enter continues, Esc returns to the previous question and Ctrl+O opens the page a question refers to.
+- **Later** — run `eton` for a menu that builds, shows or sends today's edition and cancels the schedule. Every [command below](#try-it) also works as `eton <command>`, for example `eton schedule status`. Adding the command writes `~/.local/bin/eton` and, if needed, one `PATH` line to `.zshrc` or `.bash_profile`, only after you agree.
+- **Already used the website?** — choose the settings file option and drag `E-Ton.settings.json` into the window.
+- **From a checkout** — run `.venv/bin/python -m eton setup`. Linux and Windows offer local files and manual upload. Scheduling and email setup there use the commands below.
+- **Hebrew order** — E-Ton detects terminals that do not reorder Hebrew, such as VS Code and Ghostty. If words still look reversed, press R in any menu.
+- **Screen readers and basic terminals** — `eton setup --plain` asks numbered questions without redrawing the screen.
+
 ## Hebrew onboarding for Mac
 
 Open the [E-Ton setup wizard](https://e-ton.netlify.app/), select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
 
-1. Install the app on an Apple Silicon Mac with [either method](#installing-without-notarization). The quickest is one Terminal command, which also opens the app.
-2. On first launch choose the settings file. Without one, use the button that opens the wizard, download the file and return to the window. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
+1. Install the app on an Apple Silicon Mac with [either method](#installing-without-notarization). The quickest is one Terminal command, which continues to setup in the same window.
+2. In the terminal, or on the first launch of the app, choose the settings file. Without one, use the button that opens the wizard, download the file and return to the window. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
 3. For email delivery, complete the [Amazon and provider steps](#automated-send-to-kindle-setup-5-minute-onboarding). Enter the App Password in the Mac app. It checks SMTP login before saving a new password to Keychain. An existing password for that account is reused. No test message is sent.
 4. Choose whether to build today's edition. The app reveals it in Finder and asks separately before a manual handoff. A recurring email schedule requires explicit approval during setup and uses local Mac time. Keep the app in Applications. Reopen it to build an edition, find the archive or remove a schedule.
 
@@ -23,7 +40,7 @@ This importer is for first setup. If a reader profile already exists, the app op
 
 E-Ton is ad-hoc signed and not yet notarized by Apple, so macOS blocks the first launch of a copy downloaded with a browser. Until the project has an Apple Developer account, there are two ways to install it. Neither turns Gatekeeper off or changes how other apps are checked.
 
-- **Terminal command** — run the line below. The [script](web/public/install.sh) downloads the same `E-Ton.dmg` over HTTPS, checks that the app is intact, copies it to Applications and opens it. It does not use `sudo`. Browsers mark downloads as quarantined and `curl` does not, so the first launch is not blocked. Run it again to update. Close E-Ton first. Append `-s -- ~/Applications` to install for one user only.
+- **Terminal command** — run the line below. The [script](web/public/install.sh) downloads the same `E-Ton.dmg` over HTTPS, checks that the app is intact and copies it to Applications. New readers continue to [setup in the terminal](#set-up-in-the-terminal). After an update, or without an interactive terminal, the app opens instead. It does not use `sudo`. Browsers mark downloads as quarantined and `curl` does not, so the first launch is not blocked. Run it again to update. Close E-Ton first. Append `-s -- ~/Applications` to install for one user only.
 
   ```sh
   curl -fsSL https://e-ton.netlify.app/install.sh | bash
@@ -249,7 +266,7 @@ npm --prefix web run build && npm --prefix web run offline
 open verification-report/index.html
 ```
 
-This runs end-to-end Playwright checks across the desktop onboarding wizard, mobile offline bundle, generated Hebrew EPUB rendering, and Chrome extension consent flow, writing `verification-report/index.html` (interactive gallery), `verification-report/summary.md` (PR Markdown summary), `verification-report/screenshots/*.png`, and `verification-report/gifs/*.gif` (requires `ffmpeg`; pass `--no-gif` to skip GIF encoding, `--scenarios ...` to run specific flows, or `--publish-assets` to push commit-scoped images/GIFs to the orphan `pr-verification-assets` branch and rewrite `summary.md` with ready-to-embed GitHub URLs).
+The terminal scenario also needs `pip install pyte python-bidi` in the virtual environment. This runs end-to-end Playwright checks across terminal onboarding, the desktop onboarding wizard, mobile offline bundle, generated Hebrew EPUB rendering, and Chrome extension consent flow, writing `verification-report/index.html` (interactive gallery), `verification-report/summary.md` (PR Markdown summary), `verification-report/screenshots/*.png`, and `verification-report/gifs/*.gif` (requires `ffmpeg`; pass `--no-gif` to skip GIF encoding, `--scenarios ...` to run specific flows, or `--publish-assets` to push commit-scoped images/GIFs to the orphan `pr-verification-assets` branch and rewrite `summary.md` with ready-to-embed GitHub URLs).
 
 ## Contributing
 

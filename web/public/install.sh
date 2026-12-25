@@ -3,8 +3,9 @@
 #   curl -fsSL https://e-ton.netlify.app/install.sh | bash
 #
 # Downloads the same E-Ton.dmg offered on the website, checks that the app inside is
-# intact, copies it to Applications and opens it. It never uses sudo and does not
-# change any macOS security setting. Pass a folder to install somewhere else:
+# intact and copies it to Applications. A new reader then answers a few questions right
+# here. After an update the app opens instead. It never uses sudo and does not change any
+# macOS security setting. Pass a folder to install somewhere else:
 #   curl -fsSL https://e-ton.netlify.app/install.sh | bash -s -- ~/Applications
 set -euo pipefail
 
@@ -66,6 +67,13 @@ main() {
       die "אין הרשאה להחליף את הגרסה הקיימת. מחקו אותה מתיקיית היישומים ונסו שוב."
   fi
   mv "$work/new.app" "$app" || die "ההתקנה נכשלה. נסו שוב."
+
+  if [ ! -f "$HOME/.e-ton/profile.json" ] && [ -t 1 ]; then
+    echo "עיתון הותקן."
+    cleanup
+    # Standard input is this script when piped from curl, so read from the terminal.
+    exec "$app/Contents/MacOS/E-Ton" setup <&1
+  fi
 
   echo "עיתון הותקן ונפתח."
   if [ ! -f "$HOME/.e-ton/profile.json" ]; then

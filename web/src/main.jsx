@@ -145,6 +145,27 @@ function External({ href, children }) {
   )
 }
 
+function InstallCommand({ copied, onCopy, children }) {
+  return (
+    <>
+      <pre className="prompt-box command" dir="ltr">
+        {INSTALL_COMMAND}
+      </pre>
+      <div className="prompt-actions">
+        <button type="button" className="prompt-btn" onClick={onCopy}>
+          {copied ? <Check size={16} /> : <Terminal size={16} />}
+          {copied ? "הפקודה הועתקה" : "העתקת פקודת ההתקנה"}
+        </button>
+        {children}
+      </div>
+      <p className="hint install-note">
+        ייתכן שה־Mac יזהיר לפני הדבקת פקודה מאתר. ודאו שהיא זהה לפקודה שכאן ובחרו ״הדבקה בכל זאת״.
+        אפשר לקרוא קודם את <a href="./install.sh">קוד ההתקנה</a>.
+      </p>
+    </>
+  )
+}
+
 function App() {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(initial)
@@ -154,6 +175,7 @@ function App() {
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [copiedCommand, setCopiedCommand] = useState(false)
   const [showDmg, setShowDmg] = useState(false)
+  const [showTerminal, setShowTerminal] = useState(false)
   const copyTimer = useRef(null)
   const help = useRef(null)
   const heading = useRef(null)
@@ -249,6 +271,29 @@ function App() {
                 <LockKeyhole size={15} />
                 ללא הרשמה · ההגדרות נשארות במחשב שלך
               </p>
+              {__HAS_INSTALLER__ && (
+                <div className="terminal-start">
+                  <button
+                    type="button"
+                    className="prompt-toggle"
+                    aria-expanded={showTerminal}
+                    onClick={() => setShowTerminal((v) => !v)}
+                  >
+                    <Terminal size={16} />
+                    הכול בפקודה אחת ב־Terminal
+                    <ChevronDown size={16} />
+                  </button>
+                  {showTerminal && (
+                    <div className="fonts-card" role="region" aria-label="הגדרה ב־Terminal">
+                      <p className="hint">
+                        הפקודה מתקינה את עיתון ושואלת את כל השאלות בחלון ה־<bdi>Terminal</bdi>, בלי
+                        קובץ הגדרות. למחשבי Mac עם Apple Silicon.
+                      </p>
+                      <InstallCommand copied={copiedCommand} onCopy={handleCopyCommand} />
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -549,16 +594,9 @@ function App() {
                           <p className="hint">
                             פתחו את <bdi>Terminal</bdi> (מסוף) דרך חיפוש Spotlight, הדביקו את הפקודה
                             ולחצו Enter. היא מורידה את עיתון, מעתיקה אותו לתיקיית היישומים ופותחת
-                            אותו. למחשבי Apple Silicon.
+                            את ההגדרה. למחשבי Apple Silicon.
                           </p>
-                          <pre className="prompt-box command" dir="ltr">
-                            {INSTALL_COMMAND}
-                          </pre>
-                          <div className="prompt-actions">
-                            <button type="button" className="prompt-btn" onClick={handleCopyCommand}>
-                              {copiedCommand ? <Check size={16} /> : <Terminal size={16} />}
-                              {copiedCommand ? "הפקודה הועתקה" : "העתקת פקודת ההתקנה"}
-                            </button>
+                          <InstallCommand copied={copiedCommand} onCopy={handleCopyCommand}>
                             <button
                               type="button"
                               className="prompt-toggle"
@@ -568,11 +606,7 @@ function App() {
                               התקנה בלי Terminal
                               <ChevronDown size={16} />
                             </button>
-                          </div>
-                          <p className="hint install-note">
-                            ייתכן שה־Mac יזהיר לפני הדבקת פקודה מאתר. ודאו שהיא זהה לפקודה שכאן ובחרו
-                            ״הדבקה בכל זאת״. אפשר לקרוא קודם את <a href="./install.sh">קוד ההתקנה</a>.
-                          </p>
+                          </InstallCommand>
                           {showDmg && (
                             <div className="fonts-card" role="region" aria-label="התקנה בלי Terminal">
                               <p className="hint">
@@ -602,7 +636,8 @@ function App() {
                     <li>
                       <strong>בוחרים את קובץ ההגדרות ב־E-Ton</strong>
                       <p className="hint">
-                        בהפעלה הראשונה בוחרים את <bdi>E-Ton.settings.json</bdi>, מאשרים את ההגדרות
+                        ב־Terminal בוחרים ״קובץ הגדרות מהאתר״ וגוררים לחלון את{" "}
+                        <bdi>E-Ton.settings.json</bdi>. ביישום בוחרים את הקובץ בהפעלה הראשונה. מאשרים
                         ומכינים מהדורה ראשונה. פרופיל קיים יישמר.
                       </p>
                     </li>

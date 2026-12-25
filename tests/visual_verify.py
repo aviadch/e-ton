@@ -344,6 +344,26 @@ def verify_onboarding_desktop(
             )
             result.checks.append("Welcome page rendered offline with zero network leaks")
 
+            if (SITE / "E-Ton.dmg").is_file():
+                click("הכול בפקודה אחת ב־Terminal")
+                click("העתקת פקודת ההתקנה")
+                assert (
+                    page.evaluate("navigator.clipboard.readText()")
+                    == "curl -fsSL https://e-ton.netlify.app/install.sh | bash"
+                )
+                page.locator(".terminal-start").scroll_into_view_if_needed()
+                _pause(page, 700, record_gifs)
+                result.screenshots.append(
+                    _capture(
+                        page,
+                        out_dir,
+                        "screenshots/01b-welcome-terminal.png",
+                        "Welcome Page — One Terminal Command",
+                        "Readers who prefer the terminal can skip the web form and copy one command.",
+                    )
+                )
+                result.checks.append("Terminal-only setup command copies from the welcome page")
+
             # Step 1: Sources & article cap
             click("להכנת העיתון שלי")
             _pause(page, 350, record_gifs)
@@ -1029,7 +1049,199 @@ def verify_chrome_extension(
     return result
 
 
+TERMINAL_COLORS = {
+    "default": "#e6e8e3",
+    "green": "#7fd1a5",
+    "cyan": "#7cc7d9",
+    "red": "#f08a80",
+    "brightblack": "#8b9690",
+}
+
+
+def _terminal_html(terminal) -> str:
+    """Draw each cell at its own position, so the browser cannot reorder Hebrew itself."""
+    rows = []
+    for y in range(terminal.screen.lines):
+        cells = []
+        for x in range(terminal.screen.columns):
+            char = terminal.screen.buffer[y][x]
+            if char.data.strip():
+                color = TERMINAL_COLORS.get(char.fg, TERMINAL_COLORS["default"])
+                style = f"left:{x}ch;color:{color}"
+                style += ";font-weight:700" if char.bold else ""
+                style += ";text-decoration:underline" if char.underscore else ""
+                cells.append(f'<i style="{style}">{html.escape(char.data)}</i>')
+        rows.append(f"<div>{''.join(cells)}</div>")
+    cursor = terminal.screen.cursor
+    if not cursor.hidden:
+        rows[cursor.y] = rows[cursor.y].replace(
+            "</div>", f'<b style="left:{cursor.x}ch"></b></div>'
+        )
+    return "".join(rows)
+
+
+TERMINAL_PAGE = """<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#1c211e;color:#e6e8e3;padding:18px 20px;direction:ltr}
+main,main div{font:16px/24px Menlo,"DejaVu Sans Mono",monospace}
+div{height:24px;position:relative;white-space:pre}
+i,b{position:absolute;width:1ch;font-style:normal;text-align:center}
+b{height:20px;top:2px;background:#e6e8e3;opacity:.6}</style><main></main>"""
+
+
+def verify_terminal_setup(
+    playwright, out_dir: Path, *, record_gifs: bool = True
+) -> ScenarioResult:
+    """Drive the real command in two pseudo-terminals and compare what a reader sees."""
+    result = ScenarioResult(
+        id="terminal_setup",
+        title="Terminal Onboarding",
+        description="Runs `python -m eton setup` in a real pseudo-terminal with key presses: sources, schedule, Kindle email, summary, going back, saving and building an edition. Repeated for terminals that reorder Hebrew and terminals that do not.",
+    )
+    t0 = time.monotonic()
+    try:
+        from bidi.algorithm import get_display
+
+        from tests.terminal_pty import Terminal
+    except ImportError as exc:
+        _record_failure(result, RuntimeError(f"{exc}. Run pip install pyte python-bidi"))
+        return result
+
+    exe, channel = find_chromium_binary(playwright.chromium.executable_path)
+    launch_kwargs: dict[str, object] = {"headless": True}
+    if exe:
+        launch_kwargs["executable_path"] = exe
+    elif channel:
+        launch_kwargs["channel"] = channel
+
+    # (keys to press, Hebrew or Latin text that proves the screen arrived, screenshot)
+    steps = [
+        ((), "ברוכים הבאים", ("16-terminal-welcome", "Welcome", "First question. Arrow keys, Enter, and R when a terminal shows letters reversed.")),
+        (("enter",), "מקורות חדשות", None),
+        (("a", "enter"), "יש לבחור לפחות מקור אחד", None),
+        (("a", "down", "down", "space"), "מקורות חדשות", ("17-terminal-sources", "Sources", "Checklist with the same six publishers as the website. An empty list is refused.")),
+        (("enter",), "כמה כתבות", None),
+        (("up", "enter"), "תחומי עניין", None),
+        (("enter",), "מתי להכין", None),
+        (("down", "down"), "מתי להכין", ("18-terminal-schedule", "Schedule", "Common Israeli reading weeks first, or any chosen days.")),
+        (("enter",), "שעת ההכנה", None),
+        (("esc",), "מתי להכין", None),
+        (("enter", "enter"), "איך לקבל", None),
+        (("down", "down", "enter"), "כתובת הדואר שממנה", None),
+        (("reader@example.org", "enter"), "הספק לא נתמך", ("19-terminal-validation", "Inline validation", "Mistakes are explained under the field and the typed text stays editable.")),
+        (("\x15", "reader@gmail.com", "enter"), "אישור השולח", ("20-terminal-amazon", "Amazon approval", "The Amazon step in the terminal, with a button that opens the page.")),
+        (("down", "enter"), "הדואר של הקינדל", None),
+        (("reader@kindle.com", "enter"), "להגדיר כך", ("21-terminal-summary", "Summary before saving", "Nothing is written until this approval. Each section can still be changed.")),
+        # Switch to a local, on-demand reader so nothing is scheduled or sent.
+        (("down", "down", "enter"), "מתי להכין", None),
+        (("k", "k", "enter"), "להגדיר כך", None),
+        (("down", "down", "down", "enter"), "איך לקבל", None),
+        (("k", "k", "enter"), "שמירה במחשב", None),
+    ]
+
+    def play(home: Path, program: str, show):
+        env = {
+            **os.environ,
+            "HOME": str(home),
+            "TERM": "xterm-256color",
+            "TERM_PROGRAM": program,
+            "ETON_NO_TELEMETRY": "1",
+        }
+        env.pop("NO_COLOR", None)
+        reorders = program == "Apple_Terminal"
+        terminal = Terminal(
+            [sys.executable, "-m", "eton", "setup"], env, cwd=ROOT, columns=68, rows=24
+        )
+
+        def expect(text):
+            terminal.wait(text if reorders else get_display(text, base_dir="L"))
+
+        frames = []
+        for keys, text, shot in steps:
+            terminal.press(*keys)
+            expect(text)
+            assert "Enter" in terminal.text(), "The key hints do not fit 24 rows"
+            frames.append(terminal.text())
+            show(terminal, shot)
+        assert not (home / ".e-ton").exists(), "Answers were saved before approval"
+        terminal.press("enter")
+        expect("עיתון מוכן לשימוש")
+        expect("מה עכשיו")
+        frames.append(terminal.text())
+        show(terminal, ("22-terminal-ready", "Ready", "The saved choices stay on screen, followed by the everyday menu."))
+        terminal.press("ctrl-c")
+        assert terminal.close() == 130
+        return frames
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        browser = playwright.chromium.launch(**launch_kwargs)
+        size = {"width": 700, "height": 612}
+        context_kwargs: dict[str, object] = {"viewport": size}
+        if record_gifs:
+            context_kwargs["record_video_dir"] = str(tmp_path / "video")
+            context_kwargs["record_video_size"] = size
+        context = browser.new_context(**context_kwargs)
+        page = context.new_page()
+        page.set_content(TERMINAL_PAGE)
+        try:
+
+            def show(terminal, shot):
+                page.locator("main").evaluate(
+                    "(node, content) => { node.innerHTML = content }", _terminal_html(terminal)
+                )
+                _pause(page, 900 if shot else 450, record_gifs)
+                if shot:
+                    name, title, caption = shot
+                    result.screenshots.append(
+                        _capture(
+                            page, out_dir, f"screenshots/{name}.png", f"Terminal — {title}", caption
+                        )
+                    )
+
+            (tmp_path / "plain").mkdir()
+            (tmp_path / "bidi").mkdir()
+            drawn = play(tmp_path / "plain", "vscode", show)
+            sent = play(tmp_path / "bidi", "Apple_Terminal", lambda *_: None)
+            for ours, theirs in zip(drawn, sent, strict=True):
+                # A reordering terminal lays each line out from a left-to-right base.
+                seen = "\n".join(get_display(x, base_dir="L") for x in theirs.split("\n"))
+                assert seen == ours, f"Terminals disagree:\n{ours}\n---\n{seen}"
+            for home in ("plain", "bidi"):
+                profile = load_profile(tmp_path / home / ".e-ton/profile.json")
+                assert profile["delivery"] == {"mode": "local"}
+                assert profile["max_articles"] == 9
+                assert len(profile["publishers"]) == 5
+                assert not (tmp_path / home / "Library/LaunchAgents").exists()
+            result.checks += [
+                "Key presses in a real pseudo-terminal complete setup and save the chosen profile",
+                "Nothing is written before the summary is approved",
+                "Empty source list and unsupported mail provider are refused with an explanation",
+                "Esc returns one question back and Ctrl+C leaves with status 130",
+                "Every screen looks the same in terminals that reorder Hebrew and terminals that do not",
+            ]
+        except Exception as exc:  # noqa: BLE001
+            _record_failure(
+                result, exc, page, out_dir, "screenshots/terminal-setup-failure.png", "Terminal failure"
+            )
+        finally:
+            video = page.video if record_gifs else None
+            context.close()
+            if video:
+                gif = "gifs/terminal-setup-flow.gif"
+                if convert_webm_to_gif(Path(video.path()), out_dir / gif, width=700):
+                    result.gif = CaptureItem(
+                        file=gif,
+                        title="Terminal onboarding walkthrough",
+                        caption="From the first question to the everyday menu.",
+                        kind="gif",
+                    )
+            browser.close()
+    result.duration_s = round(time.monotonic() - t0, 2)
+    return result
+
+
 SCENARIOS = {
+    "terminal_setup": verify_terminal_setup,
     "onboarding_desktop": verify_onboarding_desktop,
     "onboarding_mobile": verify_onboarding_mobile,
     "epub_reader": verify_epub_reader,

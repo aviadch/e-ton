@@ -120,6 +120,7 @@ def build(
     target,
     use_chrome=False,
     stats=None,
+    progress=None,
 ):
     skipped = stats.setdefault("skipped", {}) if stats is not None else {}
     if selection:
@@ -159,6 +160,8 @@ def build(
             continue
         digests.add(article["digest"])
         articles.append(article)
+        if progress:
+            progress(len(articles))
         if len(articles) == profile["max_articles"]:
             break
     if not articles:
@@ -226,6 +229,7 @@ def _build_edition(
     saved=None,
     select=None,
     use_chrome=False,
+    progress=None,
 ):
     if (urls or saved) and select:
         raise ValueError("Use either explicit article pages or --select")
@@ -273,6 +277,7 @@ def _build_edition(
             target,
             use_chrome,
             stats=stats,
+            progress=progress,
         )
     except ValueError as exc:
         msg = str(exc)
@@ -354,7 +359,15 @@ def main(argv=None):
         default=Path.home() / ".e-ton",
         help="Reader profile and archive directory",
     )
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
+    setup = commands.add_parser(
+        "setup", help="Set up E-Ton with guided Hebrew questions, or manage it afterwards"
+    )
+    setup.add_argument(
+        "--plain",
+        action="store_true",
+        help="Ask numbered questions without menus (for screen readers)",
+    )
     commands.add_parser(
         "chrome-install", help="Register the local Chrome native host for this OS user"
     )
@@ -532,6 +545,17 @@ def main(argv=None):
         )
     args = parser.parse_args(argv)
     home = args.home.expanduser().resolve()
+    if args.command in (None, "setup"):
+        from . import terminal, wizard
+
+        if not terminal.interactive():
+            if args.command is None:
+                parser.error("the following arguments are required: command")
+            raise ValueError("Run setup in a terminal window. For scripts use init, or see --help.")
+        screen = terminal.open_screen(getattr(args, "plain", False))
+        with screen.session():
+            wizard.run(home, screen)
+        return
     if args.command == "telemetry":
         if args.action == "status":
             print(telemetry.status_report(home))
@@ -796,10 +820,13 @@ def main(argv=None):
     )
 
 
-if __name__ == "__main__":
+def cli():
+    """Command line entry point, with readable errors instead of tracebacks."""
     os.umask(0o077)
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (
         OSError,
         ValueError,
@@ -810,3 +837,7 @@ if __name__ == "__main__":
         smtplib.SMTPException,
     ) as exc:
         sys.exit(f"E-Ton: {exc}")
+
+
+if __name__ == "__main__":
+    cli()

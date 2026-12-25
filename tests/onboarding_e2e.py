@@ -112,6 +112,9 @@ def run():
         assert load_profile(home / "profile.json")["delivery"] == {"mode": "local"}
         page.set_viewport_size({"width": 375, "height": 810})
         page.goto(OFFLINE.as_uri())
+        click("הכול בפקודה אחת ב־Terminal")
+        assert "install.sh | bash" in page.locator(".terminal-start .command").inner_text()
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
         click("להכנת העיתון שלי")
         for step_index in range(3):
             if step_index == 2:

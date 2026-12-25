@@ -17,7 +17,9 @@ For a new reader, learn the missing preferences conversationally. For example:
 
 > המקורות המוצעים הם ynet, דה מרקר, כלכליסט, N12, חדשות 13 ועכשיו 14. אילו מהם תרצה לקרוא, באילו נושאים וכמה כתבות בכל מהדורה? מתי להכין את העיתון ואיך תרצה לקבל אותו?
 
-Use `.venv/bin/python -m eton init --israel` for [these publishers](examples/israel.json). For a custom list use `init` and the [profile guide](README.md#profile). Preserve unrelated settings when changing sources. Never silently substitute other publishers. Only use paths that permit the intended access and personal copying. Respect subscription and automation restrictions. Never bypass login, anti-bot controls or paywalls. Use authorized saved HTML for pages that require it. If the reader prefers no anonymous usage telemetry, run `.venv/bin/python -m eton telemetry off` (or set `ETON_NO_TELEMETRY=1`).
+If the reader prefers to answer by themselves, have them run `.venv/bin/python -m eton setup` in their own terminal. It asks everything in Hebrew and keeps addresses and passwords out of the chat. It needs a real terminal, so do not run it for them.
+
+Otherwise use `.venv/bin/python -m eton init --israel` for [these publishers](examples/israel.json). For a custom list use `init` and the [profile guide](README.md#profile). Preserve unrelated settings when changing sources. Never silently substitute other publishers. Only use paths that permit the intended access and personal copying. Respect subscription and automation restrictions. Never bypass login, anti-bot controls or paywalls. Use authorized saved HTML for pages that require it. If the reader prefers no anonymous usage telemetry, run `.venv/bin/python -m eton telemetry off` (or set `ETON_NO_TELEMETRY=1`).
 
 ## Chrome consent
 
