@@ -14,6 +14,9 @@ from eton.__main__ import load_profile
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "web/dist"
 OFFLINE = ROOT / "dist/onboarding/index.html"
+WEB_VERSION = json.loads((ROOT / "web/package.json").read_text(encoding="utf-8"))[
+    "version"
+]
 
 
 def run():
@@ -59,6 +62,17 @@ def run():
             return onboarding.read_setup(path)
 
         page.goto("https://eton.example/")
+        badge = page.get_by_test_id("app-version")
+        assert badge.is_visible()
+        assert badge.get_attribute("data-version") == WEB_VERSION
+        assert WEB_VERSION in badge.inner_text()
+        badge.click()
+        version_dialog = page.locator(".version-dialog[open]")
+        version_dialog.wait_for()
+        assert f"v{WEB_VERSION}" in version_dialog.inner_text()
+        click("העתקת פרטי גרסה")
+        page.get_by_role("button", name="פרטי הגרסה הועתקו", exact=True).wait_for()
+        version_dialog.get_by_role("button", name="סגירה", exact=True).click()
         click("להכנת העיתון שלי")
         for button in page.locator(".publishers button").all():
             button.click()
@@ -112,6 +126,8 @@ def run():
         assert load_profile(home / "profile.json")["delivery"] == {"mode": "local"}
         page.set_viewport_size({"width": 375, "height": 810})
         page.goto(OFFLINE.as_uri())
+        assert page.get_by_test_id("app-version").is_visible()
+        assert page.get_by_test_id("app-version").get_attribute("data-version") == WEB_VERSION
         click("להכנת העיתון שלי")
         for step_index in range(3):
             if step_index == 2:
