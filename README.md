@@ -233,3 +233,13 @@ open verification-report/index.html
 ```
 
 This runs end-to-end Playwright checks across the desktop onboarding wizard, mobile offline bundle, generated Hebrew EPUB rendering, and Chrome extension consent flow, writing `verification-report/index.html` (interactive gallery), `verification-report/summary.md` (PR Markdown summary), `verification-report/screenshots/*.png`, and `verification-report/gifs/*.gif` (requires `ffmpeg`; pass `--no-gif` to skip GIF encoding, `--scenarios ...` to run specific flows, or `--publish-assets` to push commit-scoped images/GIFs to the orphan `pr-verification-assets` branch and rewrite `summary.md` with ready-to-embed GitHub URLs).
+
+## Contributing
+
+Contributions are welcome through pull requests. Fork the repository, create a branch in your fork and open a pull request against `main`. Direct pushes to `main` are blocked, and only the repository owner, [@aviadch](https://github.com/aviadch), can approve and merge.
+
+Follow the [pull request rules](AGENTS.md), including the verification proof. From a fork, run the suite without `--publish-assets` and drag the screenshots or GIFs into the pull request description.
+
+## License
+
+[MIT](LICENSE). The license covers E-Ton's code, not articles from publishers. Their own terms apply.
