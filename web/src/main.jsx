@@ -145,12 +145,24 @@ function External({ href, children }) {
   )
 }
 
+function Command({ className = "" }) {
+  // Wrap only between words, so the address never breaks at its hyphen.
+  return (
+    <pre className={`command ${className}`} dir="ltr">
+      {INSTALL_COMMAND.split(" ").map((word, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && " "}
+          <span>{word}</span>
+        </React.Fragment>
+      ))}
+    </pre>
+  )
+}
+
 function InstallCommand({ copied, onCopy, children }) {
   return (
     <>
-      <pre className="prompt-box command" dir="ltr">
-        {INSTALL_COMMAND}
-      </pre>
+      <Command className="prompt-box" />
       <div className="prompt-actions">
         <button type="button" className="prompt-btn" onClick={onCopy}>
           {copied ? <Check size={16} /> : <Terminal size={16} />}
@@ -175,7 +187,6 @@ function App() {
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [copiedCommand, setCopiedCommand] = useState(false)
   const [showDmg, setShowDmg] = useState(false)
-  const [showTerminal, setShowTerminal] = useState(false)
   const copyTimer = useRef(null)
   const help = useRef(null)
   const heading = useRef(null)
@@ -233,6 +244,9 @@ function App() {
           עיתון
         </button>
         <span className="today">{date}</span>
+        <a className="docs" href="https://github.com/aviadch/e-ton" target="_blank" rel="noreferrer">
+          GitHub
+        </a>
         <button className="help" onClick={() => help.current.showModal()}>
           <CircleHelp size={18} />
           איך זה עובד?
@@ -252,48 +266,41 @@ function App() {
                 <em>בכל בוקר.</em>
               </h1>
               <p className="intro">
-                בוחרים מקורות חדשות מישראל, קובעים שעה ומקבלים מהדורה אחת בעברית, עם הכתבות המקוריות
-                לקריאה נוחה בקינדל.
+                כתבות מקוריות מאתרי החדשות בישראל, במהדורה אחת בעברית לקריאה נוחה בקינדל.
               </p>
+              {__HAS_INSTALLER__ ? (
+                <div className="get">
+                  <h2>התקנה ב־Mac</h2>
+                  <div className="get-command" dir="ltr">
+                    <Command />
+                    <button className="primary" onClick={handleCopyCommand} dir="rtl">
+                      {copiedCommand ? <Check size={18} /> : <Copy size={18} />}
+                      <span aria-live="polite">{copiedCommand ? "הועתק" : "העתקה"}</span>
+                    </button>
+                  </div>
+                  <p>
+                    מדביקים ב־<bdi>Terminal</bdi>, עונים על כמה שאלות והמהדורה הראשונה בדרך.
+                  </p>
+                  <p className="small">
+                    למחשבי Apple Silicon · ללא הרשמה ·{" "}
+                    <a href="./install.sh">קוד ההתקנה</a>
+                    <br />
+                    ה־Mac מזהיר לפני ההדבקה? ודאו שהפקודה זהה ובחרו ״הדבקה בכל זאת״.
+                  </p>
+                </div>
+              ) : null}
               <div className="start">
-                <button className="primary" onClick={() => go(1)}>
-                  להכנת העיתון שלי
-                  <ArrowLeft />
+                <button className={__HAS_INSTALLER__ ? "link" : "primary"} onClick={() => go(1)}>
+                  הגדרה באתר, בלי Terminal
+                  <ArrowLeft size={18} />
                 </button>
                 {__HAS_SAMPLE__ && (
                   <a href="./sample.epub" download="E-Ton.epub">
-                    <BookOpen size={19} />
+                    <BookOpen size={18} />
                     הורדת דוגמה
                   </a>
                 )}
               </div>
-              <p className="small">
-                <LockKeyhole size={15} />
-                ללא הרשמה · ההגדרות נשארות במחשב שלך
-              </p>
-              {__HAS_INSTALLER__ && (
-                <div className="terminal-start">
-                  <button
-                    type="button"
-                    className="prompt-toggle"
-                    aria-expanded={showTerminal}
-                    onClick={() => setShowTerminal((v) => !v)}
-                  >
-                    <Terminal size={16} />
-                    הכול בפקודה אחת ב־Terminal
-                    <ChevronDown size={16} />
-                  </button>
-                  {showTerminal && (
-                    <div className="fonts-card" role="region" aria-label="הגדרה ב־Terminal">
-                      <p className="hint">
-                        הפקודה מתקינה את עיתון ושואלת את כל השאלות בחלון ה־<bdi>Terminal</bdi>, בלי
-                        קובץ הגדרות. למחשבי Mac עם Apple Silicon.
-                      </p>
-                      <InstallCommand copied={copiedCommand} onCopy={handleCopyCommand} />
-                    </div>
-                  )}
-                </div>
-              )}
             </>
           ) : (
             <>
@@ -671,11 +678,15 @@ function App() {
         </button>
         <h2 id="help-title">איך זה עובד?</h2>
         <p>
-          בוחרים מה לקרוא ומורידים קובץ הגדרות אישי. האתר פועל בדפדפן, בלי חשבון ובלי לשלוח את
+          מריצים פקודה אחת ב־Terminal. היא מתקינה את עיתון, שואלת מה לקרוא ומתי ומציעה להכין מהדורה
+          ראשונה. שום דבר לא נשמר לפני אישור בסוף.
+        </p>
+        <p>
+          אפשר גם לבחור כאן באתר ולהוריד קובץ הגדרות אישי. האתר פועל בדפדפן, בלי חשבון ובלי לשלוח את
           הבחירות לשרת. רענון הדף מאפס את הטופס.
         </p>
         <p>
-          היישום ב־Mac קורא את הקובץ ומכין מהדורות מאתרי החדשות שבחרת. הזמינות תלויה בכל אתר
+          היישום ב־Mac מכין מהדורות מאתרי החדשות שבחרת. הזמינות תלויה בכל אתר
           ובהרשאות הקריאה. כתבות חסומות עשויות להישמט.
         </p>
         <p>

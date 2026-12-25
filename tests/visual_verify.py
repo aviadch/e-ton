@@ -339,33 +339,34 @@ def verify_onboarding_desktop(
                     out_dir,
                     "screenshots/01-welcome-desktop.png",
                     "Welcome Page (Desktop)",
-                    "RTL landing screen with live Kindle e-reader preview and Tel Aviv coast illustration.",
+                    "The install command is the main action, beside the Kindle preview.",
                 )
             )
             result.checks.append("Welcome page rendered offline with zero network leaks")
 
             if (SITE / "E-Ton.dmg").is_file():
-                click("הכול בפקודה אחת ב־Terminal")
-                click("העתקת פקודת ההתקנה")
+                box = page.locator(".get-command").bounding_box()
+                assert box["y"] + box["height"] <= 860, "Install command is below the fold"
+                click("העתקה")
+                page.get_by_role("button", name="הועתק", exact=True).wait_for()
                 assert (
                     page.evaluate("navigator.clipboard.readText()")
                     == "curl -fsSL https://e-ton.netlify.app/install.sh | bash"
                 )
-                page.locator(".terminal-start").scroll_into_view_if_needed()
                 _pause(page, 700, record_gifs)
                 result.screenshots.append(
                     _capture(
                         page,
                         out_dir,
-                        "screenshots/01b-welcome-terminal.png",
-                        "Welcome Page — One Terminal Command",
-                        "Readers who prefer the terminal can skip the web form and copy one command.",
+                        "screenshots/01b-welcome-copied.png",
+                        "Welcome Page — Command Copied",
+                        "One click copies the install command. The web form stays available as a secondary path.",
                     )
                 )
-                result.checks.append("Terminal-only setup command copies from the welcome page")
+                result.checks.append("Install command is visible without scrolling and copies exactly")
 
             # Step 1: Sources & article cap
-            click("להכנת העיתון שלי")
+            click("הגדרה באתר, בלי Terminal")
             _pause(page, 350, record_gifs)
             for button in page.locator(".publishers button").all():
                 button.click()
@@ -637,7 +638,7 @@ def verify_onboarding_mobile(
                 )
             )
 
-            click("להכנת העיתון שלי")
+            click("הגדרה באתר, בלי Terminal")
             for step_index in range(3):
                 _pause(page, 350, record_gifs)
                 if step_index == 2:

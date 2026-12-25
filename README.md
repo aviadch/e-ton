@@ -27,7 +27,7 @@ It covers the same choices as the website: sources, article count, topics, sched
 
 ## Hebrew onboarding for Mac
 
-Open the [E-Ton setup wizard](https://e-ton.netlify.app/), select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
+Open the [E-Ton website](https://e-ton.netlify.app/), choose **הגדרה באתר, בלי Terminal**, select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
 
 1. Install the app on an Apple Silicon Mac with [either method](#installing-without-notarization). The quickest is one Terminal command, which continues to setup in the same window.
 2. In the terminal, or on the first launch of the app, choose the settings file. Without one, use the button that opens the wizard, download the file and return to the window. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
