@@ -212,7 +212,7 @@ When a PostHog project key is configured, E-Ton sends lightweight anonymous usag
 
 You can also set `"telemetry": false` in `~/.e-ton/profile.json` or export `ETON_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`. Turning telemetry off removes `~/.e-ton/telemetry-id`.
 
-**Maintainer setup:** set `POSTHOG_API_KEY` (your PostHog Project API key, `phc_...`) and optionally `POSTHOG_HOST` in `eton/telemetry.py`, or override them at runtime with `ETON_TELEMETRY_KEY` and `ETON_TELEMETRY_HOST`. In PostHog project settings, also enable **Discard client IP data**.
+**Maintainer setup:** copy `.env.example` to `.env` and set `ETON_TELEMETRY_KEY` to your PostHog Project API key (`phc_...`). `ETON_TELEMETRY_HOST` is optional. Environment variables with the same names take priority. Git ignores `.env`, and the Mac build does not include it, so clones and the packaged app send no telemetry unless a key is configured. In PostHog project settings, also enable **Discard client IP data**.
 
 ## Verification
 

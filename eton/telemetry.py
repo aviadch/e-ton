@@ -15,9 +15,9 @@ import requests
 
 from . import __version__
 
-# Paste your PostHog Project API Key (phc_...) here to activate telemetry.
-# Can also be overridden via ETON_TELEMETRY_KEY / ETON_TELEMETRY_HOST.
-POSTHOG_API_KEY = ""
+# ETON_TELEMETRY_KEY and ETON_TELEMETRY_HOST come from the environment or from an
+# untracked .env file in the project folder. Telemetry is inactive without a key.
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 POSTHOG_HOST = "https://eu.i.posthog.com"
 
 ID_FILE = "telemetry-id"
@@ -45,12 +45,27 @@ def known_publishers():
     return _FALLBACK_PUBLISHERS
 
 
+def setting(name):
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    try:
+        lines = ENV_FILE.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return ""
+    for line in lines:
+        key, separator, value = line.partition("=")
+        if separator and key.strip() == name:
+            return value.strip().strip("\"'")
+    return ""
+
+
 def api_key():
-    return (os.environ.get("ETON_TELEMETRY_KEY") or POSTHOG_API_KEY).strip()
+    return setting("ETON_TELEMETRY_KEY")
 
 
 def endpoint():
-    host = (os.environ.get("ETON_TELEMETRY_HOST") or POSTHOG_HOST).strip().rstrip("/")
+    host = (setting("ETON_TELEMETRY_HOST") or POSTHOG_HOST).rstrip("/")
     if not host.startswith("https://"):
         raise ValueError("Telemetry host must use HTTPS")
     return f"{host}/capture/"
