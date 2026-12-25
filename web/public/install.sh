@@ -67,7 +67,13 @@ main() {
   fi
   mv "$work/new.app" "$app" || die "ההתקנה נכשלה. נסו שוב."
 
-  echo "עיתון הותקן ונפתח. אפשר לסגור את החלון הזה."
+  echo "עיתון הותקן ונפתח."
+  if [ ! -f "$HOME/.e-ton/profile.json" ]; then
+    # Names and links sit on their own lines to stay readable beside Hebrew.
+    printf '\n%s\n%s\n' "נשאר שלב אחד: בחרו ביישום את קובץ ההגדרות שהורדתם מהאתר:" "E-Ton.settings.json"
+    printf '\n%s\n%s\n\n' "אין לכם קובץ? יוצרים אותו כאן:" "https://e-ton.netlify.app/"
+  fi
+  echo "אפשר לסגור את החלון הזה."
   open "$app"
 }
 

@@ -13,7 +13,7 @@ E-Ton has no account, content backend or model dependency. The portable [skill](
 Open the [E-Ton setup wizard](https://e-ton.netlify.app/), select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
 
 1. Install the app on an Apple Silicon Mac with [either method](#installing-without-notarization). The quickest is one Terminal command, which also opens the app.
-2. On first launch choose the settings file. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
+2. On first launch choose the settings file. Without one, use the button that opens the wizard, download the file and return to the window. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
 3. For email delivery, complete the [Amazon and provider steps](#automated-send-to-kindle-setup-5-minute-onboarding). Enter the App Password in the Mac app. It checks SMTP login before saving a new password to Keychain. An existing password for that account is reused. No test message is sent.
 4. Choose whether to build today's edition. The app reveals it in Finder and asks separately before a manual handoff. A recurring email schedule requires explicit approval during setup and uses local Mac time. Keep the app in Applications. Reopen it to build an edition, find the archive or remove a schedule.
 
@@ -46,6 +46,8 @@ npm --prefix web ci
 npm --prefix web run build
 npm --prefix web run offline
 ```
+
+The app runs only on the macOS versions its Python supports. Homebrew and pyenv builds of Python target the Mac they were built on, so `macos/build.sh` stops if the app would need anything newer than macOS 13. For a build to publish, create the environment with Python from [python.org](https://www.python.org/downloads/macos/) or [python-build-standalone](https://github.com/astral-sh/python-build-standalone/releases) and pass it as `PYTHON=/path/to/env/bin/python macos/build.sh`.
 
 The Mac build creates `dist/E-Ton.app`, a disk image and a sample EPUB from historical excerpts. It stages the downloads in `web/public`. Run the Mac build before the web build to include both downloads. `install.sh` always fetches the disk image from the production site, so publish both together. Missing artifacts are omitted from the UI. Use `npm --prefix web run dev` for local web development.
 

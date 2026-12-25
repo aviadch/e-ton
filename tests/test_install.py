@@ -43,6 +43,8 @@ class InstallTests(unittest.TestCase):
         self.opened = self.tmp / "opened"
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
+        self.home = self.tmp / "home"
+        self.home.mkdir()
         self.stub("curl", f'while [ "$1" != -o ]; do shift; done; cp "{self.dmg}" "$2"')
         self.stub("open", f'printf %s "$1" > "{self.opened}"')
 
@@ -84,7 +86,11 @@ class InstallTests(unittest.TestCase):
         return subprocess.run(
             ["/bin/bash", "-s", "--", str(self.folder)],
             input=SCRIPT.read_text(encoding="utf-8"),
-            env={**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}"},
+            env={
+                **os.environ,
+                "HOME": str(self.home),
+                "PATH": f"{self.bin}:{os.environ['PATH']}",
+            },
             capture_output=True,
             text=True,
         )
@@ -107,6 +113,18 @@ class InstallTests(unittest.TestCase):
             ["xattr", "-r", self.app], capture_output=True, text=True, check=True
         )
         self.assertNotIn("com.apple.quarantine", attributes.stdout)
+
+    def test_mentions_the_settings_file_only_before_setup(self):
+        self.serve("one")
+        fresh = self.install()
+        self.assertIn("E-Ton.settings.json", fresh.stdout)
+        self.assertIn("https://e-ton.netlify.app/", fresh.stdout)
+        profile = self.home / ".e-ton" / "profile.json"
+        profile.parent.mkdir()
+        profile.write_text("{}")
+        update = self.install()
+        self.assertEqual(update.returncode, 0, update.stderr)
+        self.assertNotIn("E-Ton.settings.json", update.stdout)
 
     def test_failures_keep_the_installed_version(self):
         self.serve("one")

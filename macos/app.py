@@ -14,6 +14,7 @@ from eton.__main__ import load_profile, main
 from eton.locale import ISRAEL
 
 HOME = Path.home() / ".e-ton"
+SITE = "https://e-ton.netlify.app/"
 
 
 def ask(title, text, *buttons, field=None):
@@ -52,18 +53,41 @@ def working(title, action):
         window.orderOut_(None)
 
 
+def choose_settings():
+    """Return the imported choices, or None once the reader closes the window."""
+    while True:
+        choice = ask(
+            "ברוכים הבאים לעיתון",
+            "כדי להתחיל, בחרו את הקובץ שהורדתם מאתר עיתון:\nE-Ton.settings.json\n\n"
+            "עדיין אין לכם קובץ? בחרו באתר מה לקרוא, הורידו את הקובץ וחזרו לחלון הזה.",
+            "בחירת קובץ ההגדרות",
+            "יצירת קובץ באתר",
+            "סגירה",
+        )
+        if choice == 1:
+            subprocess.run(["/usr/bin/open", SITE], check=True)
+            continue
+        if choice != 0:
+            return None
+        panel = Cocoa.NSOpenPanel.openPanel()
+        panel.setMessage_("בחרו את קובץ ההגדרות שהורדתם מאתר עיתון")
+        panel.setAllowedFileTypes_(["json"])
+        panel.setDirectoryURL_(
+            Cocoa.NSURL.fileURLWithPath_(str(Path.home() / "Downloads"))
+        )
+        if panel.runModal() != Cocoa.NSModalResponseOK:
+            continue
+        try:
+            return onboarding.read_setup(panel.URL().path())
+        except (ValueError, OSError, RecursionError):
+            ask("קובץ ההגדרות לא תקין", "הורידו קובץ חדש מאתר עיתון ונסו שוב.")
+
+
 def setup():
-    panel = Cocoa.NSOpenPanel.openPanel()
-    panel.setMessage_("בחרו את קובץ ההגדרות שהורדתם מאתר עיתון")
-    panel.setAllowedFileTypes_(["json"])
-    panel.setDirectoryURL_(Cocoa.NSURL.fileURLWithPath_(str(Path.home() / "Downloads")))
-    if panel.runModal() != Cocoa.NSModalResponseOK:
+    choices = choose_settings()
+    if choices is None:
         return False
-    try:
-        profile, plan = onboarding.read_setup(panel.URL().path())
-    except (ValueError, OSError, RecursionError):
-        ask("קובץ ההגדרות לא תקין", "הורידו קובץ חדש מאתר עיתון ופתחו אותו שוב.")
-        return False
+    profile, plan = choices
     if plan and getattr(sys, "frozen", False):
         app = Path(sys.executable).resolve().parents[2]
         if app.parent not in (Path("/Applications"), Path.home() / "Applications"):
