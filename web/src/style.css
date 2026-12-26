@@ -631,9 +631,8 @@ li::marker {
   font-size: clamp(60px, 6vw, 88px);
   margin: 18px 0;
 }
-.link {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.start .primary {
+  text-decoration: none;
 }
 .install .fonts-card li {
   margin-block: 6px;
@@ -724,8 +723,7 @@ dialog h2 {
     font-size: 16px;
     padding: 13px 15px;
   }
-  .start a,
-  .start .link,
+  .start a:not(.primary),
   .small {
     font-size: 15px;
   }

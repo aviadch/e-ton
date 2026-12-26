@@ -123,7 +123,7 @@ class InstallTests(unittest.TestCase):
         self.serve("one")
         fresh = self.install()
         self.assertIn("E-Ton.settings.json", fresh.stdout)
-        self.assertIn("https://e-ton.netlify.app/", fresh.stdout)
+        self.assertIn("https://e-ton.netlify.app/settings", fresh.stdout)
         profile = self.home / ".e-ton" / "profile.json"
         profile.parent.mkdir()
         profile.write_text("{}")

@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 
 from eton import onboarding
 from eton.__main__ import load_profile
+from tests.visual_verify import site_file
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "web/dist"
@@ -41,9 +42,7 @@ def run():
                 line.strip().split(": ", 1)
                 for line in (SITE / "_headers").read_text().split("\n\n")[0].splitlines()[1:]
             )
-            route.fulfill(
-                path=SITE / (url.path.lstrip("/") or "index.html"), headers=headers
-            )
+            route.fulfill(path=site_file(url.path), headers=headers)
 
         page.route("**/*", asset)
         path = Path(tmp) / "setup.json"
@@ -58,8 +57,10 @@ def run():
             event.value.save_as(path)
             return onboarding.read_setup(path)
 
+        page.goto("https://eton.example/settings")
+        page.locator(".publishers").wait_for()
         page.goto("https://eton.example/")
-        click("הגדרה באתר, בלי Terminal")
+        page.get_by_role("link", name="הגדרה באתר, בלי Terminal", exact=True).click()
         for button in page.locator(".publishers button").all():
             button.click()
         assert page.locator(".actions .primary").is_disabled()
@@ -116,7 +117,7 @@ def run():
             page.locator(".get-command .command").inner_text().split()
         )
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
-        click("הגדרה באתר, בלי Terminal")
+        page.get_by_role("link", name="הגדרה באתר, בלי Terminal", exact=True).click()
         for step_index in range(3):
             if step_index == 2:
                 click("לא, צריך להוסיף")

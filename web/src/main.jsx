@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import {
   ArrowLeft,
@@ -82,6 +82,14 @@ const modes = [
 const labels = ["תוכן", "תזמון", "קבלה", "התקנה"]
 const dayLabels = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"]
 const email = /^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@[a-z0-9.-]+$/i
+const ROOT = import.meta.env.BASE_URL
+const OFFLINE = import.meta.env.MODE === "offline"
+const HOME_URL = OFFLINE ? "#" : ROOT
+const SETTINGS_URL = OFFLINE ? "#settings" : `${ROOT}settings`
+const onSettingsPage = () =>
+  OFFLINE
+    ? location.hash === SETTINGS_URL
+    : /^\/settings(\.html)?\/?$/.test(location.pathname)
 const HEBREW_FONT_GUIDE_URL = "https://noamlerner.com/he/posts/kindle_hebrew_font/"
 const GOOGLE_FONTS_HEBREW_URL = "https://fonts.google.com/?subset=hebrew"
 const INSTALL_COMMAND = "curl -fsSL https://e-ton.netlify.app/install.sh | bash"
@@ -172,14 +180,14 @@ function InstallCommand({ copied, onCopy, children }) {
       </div>
       <p className="hint install-note">
         ייתכן שה־Mac יזהיר לפני הדבקת פקודה מאתר. ודאו שהיא זהה לפקודה שכאן ובחרו ״הדבקה בכל זאת״.
-        אפשר לקרוא קודם את <a href="./install.sh">קוד ההתקנה</a>.
+        אפשר לקרוא קודם את <a href={`${ROOT}install.sh`}>קוד ההתקנה</a>.
       </p>
     </>
   )
 }
 
 function App() {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => (onSettingsPage() ? 1 : 0))
   const [form, setForm] = useState(initial)
   const [saved, setSaved] = useState(false)
   const [hebrewFonts, setHebrewFonts] = useState(null)
@@ -205,12 +213,28 @@ function App() {
     setForm((prev) => ({ ...prev, ...patch }))
     setSaved(false)
   }
+  useEffect(() => {
+    const sync = () => go(onSettingsPage() ? 1 : 0)
+    window.addEventListener("popstate", sync)
+    return () => window.removeEventListener("popstate", sync)
+  }, [])
+  useEffect(() => {
+    document.title = step ? "הגדרות · עיתון" : "עיתון · העיתון האישי שלך לקינדל"
+  }, [step])
   function go(n) {
+    // Moving between the pages without a reload keeps the answers in the form.
+    if (n > 0 !== onSettingsPage()) history.pushState(null, "", n ? SETTINGS_URL : HOME_URL)
     setStep(n)
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     })
+  }
+  function openSettings(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    help.current.close()
+    go(1)
   }
   function choices(key, options, names = options) {
     return options.map((v, i) => {
@@ -283,19 +307,23 @@ function App() {
                   </p>
                   <p className="small">
                     למחשבי Apple Silicon · ללא הרשמה ·{" "}
-                    <a href="./install.sh">קוד ההתקנה</a>
+                    <a href={`${ROOT}install.sh`}>קוד ההתקנה</a>
                     <br />
                     ה־Mac מזהיר לפני ההדבקה? ודאו שהפקודה זהה ובחרו ״הדבקה בכל זאת״.
                   </p>
                 </div>
               ) : null}
               <div className="start">
-                <button className={__HAS_INSTALLER__ ? "link" : "primary"} onClick={() => go(1)}>
+                <a
+                  className={__HAS_INSTALLER__ ? undefined : "primary"}
+                  href={SETTINGS_URL}
+                  onClick={openSettings}
+                >
                   הגדרה באתר, בלי Terminal
                   <ArrowLeft size={18} />
-                </button>
+                </a>
                 {__HAS_SAMPLE__ && (
-                  <a href="./sample.epub" download="E-Ton.epub">
+                  <a href={`${ROOT}sample.epub`} download="E-Ton.epub">
                     <BookOpen size={18} />
                     הורדת דוגמה
                   </a>
@@ -629,7 +657,7 @@ function App() {
                                   בהגדרות המערכת, תחת ״פרטיות ואבטחה״, גללו למטה ולחצו ״פתח בכל זאת״.
                                 </li>
                               </ol>
-                              <a download href="./E-Ton.dmg">
+                              <a download href={`${ROOT}E-Ton.dmg`}>
                                 <Download size={18} />
                                 הורדת היישום ל־Mac
                               </a>
@@ -682,7 +710,11 @@ function App() {
           ראשונה. שום דבר לא נשמר לפני אישור בסוף.
         </p>
         <p>
-          אפשר גם לבחור כאן באתר ולהוריד קובץ הגדרות אישי. האתר פועל בדפדפן, בלי חשבון ובלי לשלוח את
+          אפשר גם לבחור{" "}
+          <a href={SETTINGS_URL} onClick={openSettings}>
+            בעמוד ההגדרות
+          </a>{" "}
+          ולהוריד קובץ הגדרות אישי. האתר פועל בדפדפן, בלי חשבון ובלי לשלוח את
           הבחירות לשרת. רענון הדף מאפס את הטופס.
         </p>
         <p>

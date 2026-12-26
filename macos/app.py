@@ -14,7 +14,6 @@ from eton.__main__ import cli, load_profile, main
 from eton.locale import ISRAEL
 
 HOME = Path.home() / ".e-ton"
-SITE = "https://e-ton.netlify.app/"
 
 
 def ask(title, text, *buttons, field=None):
@@ -65,7 +64,7 @@ def choose_settings():
             "סגירה",
         )
         if choice == 1:
-            subprocess.run(["/usr/bin/open", SITE], check=True)
+            subprocess.run(["/usr/bin/open", onboarding.SETTINGS_PAGE], check=True)
             continue
         if choice != 0:
             return None
