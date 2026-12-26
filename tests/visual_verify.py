@@ -201,6 +201,12 @@ def convert_webm_to_gif(
     return gif_path.is_file() and gif_path.stat().st_size > 0
 
 
+def site_file(path: str) -> Path:
+    """Map a URL path to a built file, adding `.html` to page addresses like the host does."""
+    file = SITE / (path.lstrip("/") or "index.html")
+    return file if file.suffix else file.with_suffix(".html")
+
+
 def _serve_static_site(route, errors: list[str]) -> None:
     url = urlsplit(route.request.url)
     if url.scheme == "file":
@@ -214,7 +220,7 @@ def _serve_static_site(route, errors: list[str]) -> None:
         line.strip().split(": ", 1)
         for line in (SITE / "_headers").read_text().split("\n\n")[0].splitlines()[1:]
     )
-    route.fulfill(path=SITE / (url.path.lstrip("/") or "index.html"), headers=headers)
+    route.fulfill(path=site_file(url.path), headers=headers)
 
 
 def _pause(page, ms: int, enabled: bool) -> None:
@@ -365,8 +371,46 @@ def verify_onboarding_desktop(
                 )
                 result.checks.append("Install command is visible without scrolling and copies exactly")
 
+            # The settings are a page with its own address
+            title = page.title()
+            page.goto("https://eton.example/settings")
+            page.get_by_role("heading", name="מה נקרא היום?").wait_for()
+            settings_title = page.title()
+            assert settings_title != title
+            _pause(page, 500, record_gifs)
+            result.screenshots.append(
+                _capture(
+                    page,
+                    out_dir,
+                    "screenshots/01c-settings-page.png",
+                    "Settings Page — Opened Directly",
+                    "https://e-ton.netlify.app/settings opens on the first question, without the homepage.",
+                )
+            )
+            page.get_by_role("button", name="עיתון, דף הבית", exact=True).click()
+            assert urlsplit(page.url).path == "/" and page.title() == title
+            click("איך זה עובד?")
+            page.get_by_role("link", name="בעמוד ההגדרות", exact=True).click()
+            assert urlsplit(page.url).path == "/settings"
+            assert page.locator("dialog[open]").count() == 0
+            page.go_back()
+            settings_link = page.get_by_role("link", name="הגדרה באתר, בלי Terminal", exact=True)
+            settings_link.wait_for()
+            assert settings_link.get_attribute("href") == "/settings"
+
             # Step 1: Sources & article cap
-            click("הגדרה באתר, בלי Terminal")
+            settings_link.click()
+            assert urlsplit(page.url).path == "/settings" and page.title() == settings_title
+            click("N12")
+            page.go_back()
+            settings_link.wait_for()
+            page.go_forward()
+            n12 = page.get_by_role("button", name="N12", exact=True)
+            assert n12.get_attribute("aria-pressed") == "false", "Answers were lost on Back"
+            n12.click()
+            result.checks.append(
+                "/settings opens directly, every link leads to it, and Back keeps the answers"
+            )
             _pause(page, 350, record_gifs)
             for button in page.locator(".publishers button").all():
                 button.click()
@@ -638,7 +682,9 @@ def verify_onboarding_mobile(
                 )
             )
 
-            click("הגדרה באתר, בלי Terminal")
+            page.get_by_role("link", name="הגדרה באתר, בלי Terminal", exact=True).click()
+            assert page.url.endswith("#settings")
+            page.reload()
             for step_index in range(3):
                 _pause(page, 350, record_gifs)
                 if step_index == 2:
@@ -1117,6 +1163,8 @@ def verify_terminal_setup(
     # (keys to press, Hebrew or Latin text that proves the screen arrived, screenshot)
     steps = [
         ((), "ברוכים הבאים", ("16-terminal-welcome", "Welcome", "First question. Arrow keys, Enter, and R when a terminal shows letters reversed.")),
+        (("down", "enter"), "קובץ ההגדרות מהאתר", ("16b-terminal-settings-file", "Settings file", "The question links to the settings page, for readers without a file.")),
+        (("esc",), "ברוכים הבאים", None),
         (("enter",), "מקורות חדשות", None),
         (("a", "enter"), "יש לבחור לפחות מקור אחד", None),
         (("a", "down", "down", "space"), "מקורות חדשות", ("17-terminal-sources", "Sources", "Checklist with the same six publishers as the website. An empty list is refused.")),

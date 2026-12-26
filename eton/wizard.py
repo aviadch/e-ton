@@ -417,7 +417,13 @@ def onboard(ui, home):
                 data = ui.ask(
                     "קובץ ההגדרות מהאתר",
                     _settings_file,
-                    hint=("אפשר לגרור את הקובץ לחלון הזה", "E-Ton.settings.json"),
+                    hint=(
+                        "אפשר לגרור את הקובץ לחלון הזה",
+                        "E-Ton.settings.json",
+                        "אין קובץ? יוצרים אותו כאן",
+                        onboarding.SETTINGS_PAGE,
+                    ),
+                    link=lambda: webbrowser.open(onboarding.SETTINGS_PAGE),
                 )
                 if not onboarding.can_schedule():
                     data["schedule"] = None

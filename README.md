@@ -20,17 +20,17 @@ It covers the same choices as the website: sources, article count, topics, sched
 
 - **Keys** — arrows move, Space marks, Enter continues, Esc returns to the previous question and Ctrl+O opens the page a question refers to.
 - **Later** — run `eton` for a menu that builds, shows or sends today's edition and cancels the schedule. Every [command below](#try-it) also works as `eton <command>`, for example `eton schedule status`. Adding the command writes `~/.local/bin/eton` and, if needed, one `PATH` line to `.zshrc` or `.bash_profile`, only after you agree.
-- **Already used the website?** — choose the settings file option and drag `E-Ton.settings.json` into the window.
+- **Already used the website?** — choose the settings file option and drag `E-Ton.settings.json` into the window. Without a file, press Ctrl+O there to open the [settings page](https://e-ton.netlify.app/settings).
 - **From a checkout** — run `.venv/bin/python -m eton setup`. Linux and Windows offer local files and manual upload. Scheduling and email setup there use the commands below.
 - **Hebrew order** — E-Ton detects terminals that do not reorder Hebrew, such as VS Code and Ghostty. If words still look reversed, press R in any menu.
 - **Screen readers and basic terminals** — `eton setup --plain` asks numbered questions without redrawing the screen.
 
 ## Hebrew onboarding for Mac
 
-Open the [E-Ton website](https://e-ton.netlify.app/), choose **הגדרה באתר, בלי Terminal**, select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
+Open the [settings page](https://e-ton.netlify.app/settings), select sources and delivery preferences, and download `E-Ton.settings.json`. The file includes the sender and Kindle addresses for email delivery. Keep it private. The wizard has no backend, analytics, persistent browser storage or password field. Refreshing clears the form. Links to Amazon and email providers open their own websites.
 
 1. Install the app on an Apple Silicon Mac with [either method](#installing-without-notarization). The quickest is one Terminal command, which continues to setup in the same window.
-2. In the terminal, or on the first launch of the app, choose the settings file. Without one, use the button that opens the wizard, download the file and return to the window. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
+2. In the terminal, or on the first launch of the app, choose the settings file. Without one, use the button that opens the settings page, download the file and return to the window. Check the publishers, schedule and destination before confirming. The importer accepts preset names and known provider domains only. It uses the bundled publisher definitions and SMTP endpoints. New profiles have telemetry disabled.
 3. For email delivery, complete the [Amazon and provider steps](#automated-send-to-kindle-setup-5-minute-onboarding). Enter the App Password in the Mac app. It checks SMTP login before saving a new password to Keychain. An existing password for that account is reused. No test message is sent.
 4. Choose whether to build today's edition. The app reveals it in Finder and asks separately before a manual handoff. A recurring email schedule requires explicit approval during setup and uses local Mac time. Keep the app in Applications. Reopen it to build an edition, find the archive or remove a schedule.
 
@@ -68,7 +68,7 @@ The app runs only on the macOS versions its Python supports. Homebrew and pyenv 
 
 The Mac build creates `dist/E-Ton.app`, a disk image and a sample EPUB from historical excerpts. It stages the downloads in `web/public`. Run the Mac build before the web build to include both downloads. `install.sh` always fetches the disk image from the production site, so publish both together. Missing artifacts are omitted from the UI. Use `npm --prefix web run dev` for local web development.
 
-- **Static hosting** — use the contents of `web/dist` including `_headers`. The development site uses Netlify direct uploads. After rebuilding both the Mac app and the static site, publish with `netlify deploy --site e-ton --prod --no-build --dir web/dist`. A Git push alone does not publish the downloads. For a production release, sign the app with Developer ID and notarize and staple the disk image before staging it for the web build.
+- **Static hosting** — use the contents of `web/dist` including `_headers`, at the root of a domain. The host must serve `settings.html` at `/settings`, as Netlify does. The development site uses Netlify direct uploads. After rebuilding both the Mac app and the static site, publish with `netlify deploy --site e-ton --prod --no-build --dir web/dist`. A Git push alone does not publish the downloads. For a production release, sign the app with Developer ID and notarize and staple the disk image before staging it for the web build.
 - **Local use** — open `dist/onboarding/index.html` directly in a browser. Keep its adjacent downloads in place. Only the static build is intended for hosting.
 - **Browser verification** — after both web builds, install Playwright in the virtual environment and run `ETON_TEST_CHANNEL=chrome .venv/bin/python -m tests.onboarding_e2e` with Google Chrome installed. The test uses a temporary profile and locally intercepted requests. It never installs a real schedule or sends email.
 

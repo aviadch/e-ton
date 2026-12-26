@@ -41,7 +41,7 @@ class ChooseSettingsTests(unittest.TestCase):
     def test_website_opens_and_returns_to_the_window(self):
         self.assertEqual(self.choose(WEBSITE, CHOOSE), ("p", None))
         app.subprocess.run.assert_called_once_with(
-            ["/usr/bin/open", "https://e-ton.netlify.app/"], check=True
+            ["/usr/bin/open", "https://e-ton.netlify.app/settings"], check=True
         )
 
     def test_cancelled_picker_returns_to_the_window(self):

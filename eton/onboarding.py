@@ -11,6 +11,7 @@ from .__main__ import load_profile
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 OPTIONS = json.loads((EXAMPLES / "onboarding.json").read_text(encoding="utf-8"))
 LIMIT = 16 * 1024
+SETTINGS_PAGE = "https://e-ton.netlify.app/settings"
 
 
 def _require(condition):
